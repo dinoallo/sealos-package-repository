@@ -1,0 +1,10 @@
+name: sealos-cloud-vlogs-service
+remote:
+  image: ghcr.io/labring/sealos-cloud-vlogs-service:v5.1.2-rc6
+sources:
+- context: service/vlogs/deploy
+  file: Kubefile
+  ref: v5.1.2-rc6
+  type: git
+  url: https://github.com/labring/sealos.git
+version: v5.1.2-rc6

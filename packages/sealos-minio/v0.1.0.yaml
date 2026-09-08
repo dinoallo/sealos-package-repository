@@ -1,0 +1,4 @@
+name: sealos-minio
+remote:
+  image: ghcr.io/sealos-apps/sealos-pro:sealos-minio-v0.1.0
+version: v0.1.0

@@ -1,0 +1,4 @@
+name: sealos-offline
+remote:
+  image: ghcr.io/sealos-apps/sealos-pro:sealos-offline-v0.1.0
+version: v0.1.0

@@ -1,0 +1,10 @@
+name: sealos-cloud-database-service
+remote:
+  image: ghcr.io/labring/sealos-cloud-database-service:v5.1.2-rc6
+sources:
+- context: service/database/deploy
+  file: Kubefile
+  ref: v5.1.2-rc6
+  type: git
+  url: https://github.com/labring/sealos.git
+version: v5.1.2-rc6

@@ -6,7 +6,6 @@ systemctl disable kubelet 2>/dev/null || true
 systemctl stop image-cri-shim 2>/dev/null || true
 systemctl disable image-cri-shim 2>/dev/null || true
 systemctl daemon-reload 2>/dev/null || true
-
 if command -v kubeadm >/dev/null 2>&1; then
   kubeadm reset --force >/dev/null 2>&1 || true
 fi

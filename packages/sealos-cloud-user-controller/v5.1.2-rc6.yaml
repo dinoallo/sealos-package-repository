@@ -1,0 +1,10 @@
+name: sealos-cloud-user-controller
+remote:
+  image: ghcr.io/labring/sealos-cloud-user-controller:v5.1.2-rc6
+sources:
+- context: controllers/user/deploy
+  file: Kubefile
+  ref: v5.1.2-rc6
+  type: git
+  url: https://github.com/labring/sealos.git
+version: v5.1.2-rc6

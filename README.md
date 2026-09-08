@@ -13,16 +13,30 @@ package-repository/
 │   └── platform/
 │       └── v0.1.0.yaml
 └── packages/
-    └── demo-web/
-        └── v0.1.0.yaml
+    ├── cilium/
+    │   └── v1.17.1.yaml
+    ├── containerd/
+    │   └── v1.yaml
+    ├── demo-web/
+    │   └── v0.1.0.yaml
+    ├── kubernetes/
+    │   └── v1.28.15.yaml
+    └── registry/
+        └── v1.yaml
 ```
 
-The distribution manifest is a self-contained lock. The package manifest under `packages/` is independently reusable;
-the distribution keeps its own package definition so it remains reproducible when the package repository changes.
+The distribution manifest selects exact package references. The package manifest under `packages/` is the source of
+truth for the image, dependencies, and build sources. Package versions should be immutable; publish a new version
+when a package definition changes.
 
-The `platform@v0.1.0` manifest is a minimal example where `containerd`, `registry`, and `kubernetes` are separate
-packages. `dependsOn` controls their installation and reverse cleanup order; omitting it means that a package has no
-dependencies.
+The `platform@v0.1.0` manifest is a minimal example where `containerd`, `registry`, `kubernetes`, and `cilium` are
+separate packages. Their reusable package definitions are stored under `packages/`. `dependsOn` controls their
+installation and reverse cleanup order; omitting it means that a package has no dependencies.
+
+The platform package build contexts include an executable cleanup hook at
+`/opt/sealos/package-clean.sh` and the OCI label `sealos.io/package-clean`. The `remote.image` values use
+`ghcr.io/dinoallo/sealos-platform/...` as their publication targets. Build and publish these images before using the
+remote installation mode; local builds alone do not make them available from GHCR.
 
 Use this repository directly as the package repository:
 

@@ -1,0 +1,4 @@
+name: victoria-metrics-k8s-stack
+remote:
+  image: ghcr.io/sealos-apps/sealos-pro:victoria-metrics-k8s-stack-v1.124.0
+version: v1.124.0

@@ -12,15 +12,27 @@ package-repository/
 │   └── platform/
 │       └── v0.1.0.yaml
 └── packages/
-    └── demo-web/
-        └── v0.1.0.yaml
+    ├── cilium/
+    │   └── v1.17.1.yaml
+    ├── containerd/
+    │   └── v1.yaml
+    ├── demo-web/
+    │   └── v0.1.0.yaml
+    ├── kubernetes/
+    │   └── v1.28.15.yaml
+    └── registry/
+        └── v1.yaml
 ```
 
-`distributions` 中的清单是自包含锁清单。`packages/` 下的 package 清单可以独立复用；distribution 会保存自己的
-package 定义，使其在包仓库发生变化后仍然可复现。
+`distributions` 中的清单只选择精确的 package 引用。`packages/` 下的 package 清单是镜像、依赖和构建源码的
+唯一来源。Package 版本应当保持不可变；package 定义发生变化时应发布新版本。
 
-`platform@v0.1.0` 是一个最小示例，其中 `containerd`、`registry` 和 `kubernetes` 是相互独立的 package。
-`dependsOn` 控制安装顺序和逆序清理顺序；缺省时表示 package 没有依赖。
+`platform@v0.1.0` 是一个最小示例，其中 `containerd`、`registry`、`kubernetes` 和 `cilium` 是相互独立的 package。
+对应的可复用 package 定义存放在 `packages/` 下。`dependsOn` 控制安装顺序和逆序清理顺序；缺省时表示 package 没有依赖。
+
+platform package 的构建上下文包含 `/opt/sealos/package-clean.sh` 可执行清理 hook，以及
+`sealos.io/package-clean` OCI label。`remote.image` 使用 `ghcr.io/dinoallo/sealos-platform/...` 作为发布目标。
+使用远程安装模式前，需要先构建并发布这些镜像；仅在本地构建不会使镜像出现在 GHCR。
 
 可以直接使用此 Git 仓库作为 package repository：
 
