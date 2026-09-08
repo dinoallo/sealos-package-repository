@@ -1,7 +1,8 @@
 name: registry
 version: v1
 dependsOn:
-  - containerd@v1
+  - slot: containerd
+    version: ">=v1 <v2"
 remote:
   image: ghcr.io/dinoallo/sealos-platform/registry:v1
 sources:

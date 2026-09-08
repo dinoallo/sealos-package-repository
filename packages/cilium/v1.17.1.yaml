@@ -1,7 +1,8 @@
 name: cilium
 version: v1.17.1
 dependsOn:
-  - kubernetes@v1.28.15
+  - slot: kubernetes
+    version: ">=v1.28 <v2"
 remote:
   image: ghcr.io/dinoallo/sealos-platform/cilium:v1.17.1
 sources:
