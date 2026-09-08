@@ -1,0 +1,12 @@
+name: cilium
+version: v1.17.1
+dependsOn:
+  - kubernetes@v1.28.15
+remote:
+  image: ghcr.io/dinoallo/sealos-platform/cilium:v1.17.1
+sources:
+  - type: git
+    url: https://github.com/dinoallo/sealos-package-repository.git
+    ref: main
+    context: packages/cilium/v1.17.1
+    file: Kubefile

@@ -1,0 +1,27 @@
+enableRuntimeDeviceDetection: true
+extraConfig:
+  bpf-filter-priority: "10"
+bpf:
+  masquerade: true
+  lbMapMax: 262144
+kubeProxyReplacement: "true"
+routingMode: tunnel
+tunnelProtocol: vxlan
+ipam:
+  mode: cluster-pool
+customCalls:
+  enabled: true
+hubble:
+  enabled: false
+  relay:
+    enabled: false
+  ui:
+    enabled: false
+prometheus:
+  enabled: true
+operator:
+  enabled: true
+  replicas: 1
+  prometheus:
+    enabled: true
+tunnelPort: 8473

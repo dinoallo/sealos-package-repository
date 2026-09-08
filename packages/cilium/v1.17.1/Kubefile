@@ -1,0 +1,26 @@
+ARG TARGETARCH=amd64
+
+FROM alpine:3.20 AS builder
+ARG TARGETARCH
+
+COPY build.sh /build.sh
+RUN chmod 0755 /build.sh && /build.sh
+
+FROM scratch
+
+LABEL sealos.io.type="rootfs" \
+      sealos.io.version="v1beta1" \
+      sealos.io/package-clean="/opt/sealos/package-clean.sh" \
+      init="bash ../opt/sealos/package-init.sh" \
+      clean="bash ../opt/sealos/package-clean.sh"
+
+ENV KUBEADM_POD_SUBNET=10.0.0.0/10 \
+    KUBEADM_SERVICE_RANGE=30000-50000 \
+    CILIUM_MASKSIZE=24 \
+    CILIUM_NATIVE=false
+
+COPY --from=builder /payload /
+COPY etc /etc
+COPY dns.sh /opt/sealos/dns.sh
+COPY package-init.sh /opt/sealos/package-init.sh
+COPY package-clean.sh /opt/sealos/package-clean.sh

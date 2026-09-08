@@ -1,0 +1,18 @@
+[Unit]
+Description=kubelet: The Kubernetes Node Agent
+Documentation=https://kubernetes.io/docs/
+After=image-cri-shim.service
+
+[Service]
+ExecStart=/usr/bin/kubelet \
+  $KUBELET_KUBECONFIG_ARGS $KUBELET_CONFIG_ARGS $KUBELET_KUBEADM_ARGS \
+  --container-runtime-endpoint=unix:///var/run/containerd/containerd.sock \
+  --image-service-endpoint=unix:///var/run/image-cri-shim.sock \
+  --runtime-request-timeout=15m
+ExecStartPre=-/usr/bin/kubelet-pre-start.sh
+ExecStopPost=-/usr/bin/kubelet-post-stop.sh
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

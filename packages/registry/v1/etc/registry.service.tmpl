@@ -1,0 +1,16 @@
+[Unit]
+Description=registry: The Sealos registry
+Documentation=https://distribution.github.io/distribution/
+After=network.target
+
+[Service]
+ExecStart=/usr/bin/registry serve {{ .registryConfig }}/registry_config.yml
+Restart=always
+RestartSec=10
+LimitNOFILE=1048576
+LimitNPROC=infinity
+LimitCORE=infinity
+TasksMax=infinity
+
+[Install]
+WantedBy=multi-user.target

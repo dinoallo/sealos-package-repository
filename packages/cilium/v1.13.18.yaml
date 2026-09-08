@@ -1,0 +1,4 @@
+name: cilium
+remote:
+  image: ghcr.io/sealos-apps/sealos-pro:cilium-v1.13.18
+version: v1.13.18

@@ -1,0 +1,12 @@
+name: kubernetes
+version: v1.28.15
+dependsOn:
+  - containerd@v1
+remote:
+  image: ghcr.io/dinoallo/sealos-platform/kubernetes:v1.28.15
+sources:
+  - type: git
+    url: https://github.com/dinoallo/sealos-package-repository.git
+    ref: main
+    context: packages/kubernetes/v1.28.15
+    file: Kubefile
