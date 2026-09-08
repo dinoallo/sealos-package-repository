@@ -1,0 +1,29 @@
+name: platform
+version: v0.1.0
+description: Example distribution with independently owned system packages
+packages:
+  - name: containerd
+    version: v1
+    remote:
+      image: ghcr.io/example/sealos-containerd:v1
+
+  - name: registry
+    version: v1
+    dependsOn:
+      - containerd@v1
+    remote:
+      image: ghcr.io/example/sealos-registry:v1
+
+  - name: kubernetes
+    version: v1.28.15
+    dependsOn:
+      - containerd@v1
+    remote:
+      image: ghcr.io/example/sealos-kubernetes:v1.28.15
+
+  - name: cilium
+    version: v1.17.1
+    dependsOn:
+      - kubernetes@v1.28.15
+    remote:
+      image: ghcr.io/example/sealos-cilium:v1.17.1
