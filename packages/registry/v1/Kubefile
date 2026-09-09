@@ -1,5 +1,13 @@
 ARG TARGETARCH=amd64
 
+FROM golang:1.23-alpine AS bcrypt-builder
+ARG TARGETARCH
+WORKDIR /src
+COPY bcryptgen/go.mod bcryptgen/go.sum ./
+RUN go mod download
+COPY bcryptgen/main.go ./
+RUN CGO_ENABLED=0 GOOS=linux GOARCH=${TARGETARCH} go build -trimpath -ldflags='-s -w' -o /payload/sealos-package-bcrypt .
+
 FROM alpine:3.20 AS builder
 ARG TARGETARCH
 
@@ -10,9 +18,10 @@ FROM scratch
 
 LABEL sealos.io.type="rootfs" \
       sealos.io.version="v1beta1" \
+      sealos.io/package-init="bash opt/sealos/package-init.sh" \
       sealos.io/package-clean="/opt/sealos/package-clean.sh" \
-      init="bash ../opt/sealos/package-init.sh" \
-      clean="bash ../opt/sealos/package-clean.sh"
+      init="bash opt/sealos/package-init.sh" \
+      clean="bash opt/sealos/package-clean.sh"
 
 ENV registryData=/var/lib/registry \
     registryConfig=/etc/registry \
@@ -22,6 +31,7 @@ ENV registryData=/var/lib/registry \
     registryPassword=passw0rd
 
 COPY --from=builder /payload /
+COPY --from=bcrypt-builder /payload/sealos-package-bcrypt /opt/sealos/package-assets/sealos-package-bcrypt
 COPY etc /etc
 COPY package-init.sh /opt/sealos/package-init.sh
 COPY package-clean.sh /opt/sealos/package-clean.sh

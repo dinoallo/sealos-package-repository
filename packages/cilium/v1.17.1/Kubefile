@@ -10,9 +10,10 @@ FROM scratch
 
 LABEL sealos.io.type="rootfs" \
       sealos.io.version="v1beta1" \
+      sealos.io/package-init="bash opt/sealos/package-init.sh" \
       sealos.io/package-clean="/opt/sealos/package-clean.sh" \
-      init="bash ../opt/sealos/package-init.sh" \
-      clean="bash ../opt/sealos/package-clean.sh"
+      init="bash opt/sealos/package-init.sh" \
+      clean="bash opt/sealos/package-clean.sh"
 
 ENV KUBEADM_POD_SUBNET=10.0.0.0/10 \
     KUBEADM_SERVICE_RANGE=30000-50000 \

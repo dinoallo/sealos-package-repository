@@ -10,9 +10,10 @@ FROM scratch
 
 LABEL sealos.io.type="rootfs" \
       sealos.io.version="v1beta1" \
+      sealos.io/package-init="bash opt/sealos/package-init.sh" \
       sealos.io/package-clean="/opt/sealos/package-clean.sh" \
-      init="bash ../opt/sealos/package-init.sh" \
-      clean="bash ../opt/sealos/package-clean.sh"
+      init="bash opt/sealos/package-init.sh" \
+      clean="bash opt/sealos/package-clean.sh"
 
 ENV criData=/var/lib/containerd \
     registryDomain=sealos.hub \

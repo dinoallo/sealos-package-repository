@@ -19,16 +19,16 @@ install -D -m 0644 "${rootfs}/etc/registry/registry_config.yml" \
   "${config_dir}/registry_config.yml"
 install -d "${data_dir}" "${config_dir}"
 
-if ! command -v openssl >/dev/null 2>&1; then
-  echo "openssl is required to initialize registry authentication" >&2
+if [ ! -x "${package_dir}/package-assets/sealos-package-bcrypt" ]; then
+  echo "registry bcrypt helper is missing from package payload" >&2
   exit 1
 fi
-salt=$(printf '%s' "${registry_user}${registry_password}" | sha256sum | cut -c1-8)
-hash=$(openssl passwd -apr1 -salt "${salt}" "${registry_password}")
+hash=$("${package_dir}/package-assets/sealos-package-bcrypt" "${registry_password}")
 printf '%s:%s\n' "${registry_user}" "${hash}" > "${config_dir}/registry_htpasswd"
 chmod 0600 "${config_dir}/registry_htpasswd"
 
 systemctl daemon-reload
-systemctl enable --now registry.service
+systemctl enable registry.service
+systemctl restart registry.service
 systemctl is-active --quiet registry.service
 echo "registry 2.8.3 initialized"

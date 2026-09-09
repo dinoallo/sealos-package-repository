@@ -2,7 +2,7 @@
 set -eu
 
 if command -v helm >/dev/null 2>&1; then
-  helm uninstall cilium --namespace kube-system >/dev/null 2>&1 || true
+  helm uninstall cilium --namespace kube-system --wait --timeout 5m >/dev/null 2>&1 || true
 fi
 
 rm -rf /var/lib/cilium /var/run/cilium /run/cilium

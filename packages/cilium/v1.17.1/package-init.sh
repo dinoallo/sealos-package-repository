@@ -21,6 +21,9 @@ if [ ! -f "${values_file}" ]; then
 fi
 
 node_port_range=$(printf '%s' "${node_port_range}" | sed 's/-/,/')
+# Helm treats commas in --set values as separators. Escape the comma so the
+# chart receives the complete NodePort range as one string value.
+node_port_range=${node_port_range//,/\\,}
 helm_args=(
   upgrade --install cilium "${chart_dir}"
   --namespace kube-system
@@ -29,7 +32,7 @@ helm_args=(
   --timeout 10m
   -f "${values_file}"
   --set-string "ipam.operator.clusterPoolIPv4PodCIDRList=${pod_cidr}"
-  --set-string "ipam.operator.clusterPoolIPv4MaskSize=${mask_size}"
+  --set "ipam.operator.clusterPoolIPv4MaskSize=${mask_size}"
   --set-string "nodePort.range=${node_port_range}"
   --set hubble.enabled=false
   --set hubble.relay.enabled=false
