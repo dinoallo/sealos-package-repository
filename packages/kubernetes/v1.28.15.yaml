@@ -8,8 +8,6 @@ dependsOn:
 remote:
   image: ghcr.io/dinoallo/sealos-platform/kubernetes:v1.28.15
 sources:
-  - type: git
-    url: https://github.com/dinoallo/sealos-package-repository.git
-    ref: master
-    context: packages/kubernetes/v1.28.15
+  - type: local
+    path: packages/kubernetes/v1.28.15
     file: Kubefile

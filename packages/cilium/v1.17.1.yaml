@@ -6,8 +6,6 @@ dependsOn:
 remote:
   image: ghcr.io/dinoallo/sealos-platform/cilium:v1.17.1
 sources:
-  - type: git
-    url: https://github.com/dinoallo/sealos-package-repository.git
-    ref: master
-    context: packages/cilium/v1.17.1
+  - type: local
+    path: packages/cilium/v1.17.1
     file: Kubefile
