@@ -8,6 +8,6 @@ remote:
 sources:
   - type: git
     url: https://github.com/dinoallo/sealos-package-repository.git
-    ref: main
+    ref: master
     context: packages/cilium/v1.17.1
     file: Kubefile

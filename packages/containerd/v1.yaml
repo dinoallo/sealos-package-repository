@@ -5,6 +5,6 @@ remote:
 sources:
   - type: git
     url: https://github.com/dinoallo/sealos-package-repository.git
-    ref: main
+    ref: master
     context: packages/containerd/v1
     file: Kubefile

@@ -10,6 +10,6 @@ remote:
 sources:
   - type: git
     url: https://github.com/dinoallo/sealos-package-repository.git
-    ref: main
+    ref: master
     context: packages/kubernetes/v1.28.15
     file: Kubefile
