@@ -8,12 +8,14 @@ case "${TARGETARCH}" in
     kubelet_sha512=2d943f9902c17c7ae3eb8f1bbc9d2d880a6c4c66ae2051fa64350bbfcb536fed733f8b96e78345712e1ade4914e31c6e17bfda0105e928f7fbe80afa695923ad
     kubectl_sha512=22939e66f49323d6c505380844c677ddeba759c0f940635c84f9584a9bd3edde54c2fe2abed490e4cb6e5f4b48d87153adead077d4f800434b99d660ea77634d
     shim_sha256=3fd2ab4e646c1fe585dc58b21a856cf1146d4839bfaff6e9bbcea7d818551e74
+    crictl_sha256=8dc78774f7cbeaf787994d386eec663f0a3cf24de1ea4893598096cb39ef2508
     ;;
   arm64)
     kubeadm_sha512=e3b1cc6b169a1e4515524c7021324a3e0bf19b9cb5d3f7f79c4b97d7dc4ad606c9dc6195b10ccdfab6d170e9b915c46467b28c49ed63c4f8d1c3996399309cec
     kubelet_sha512=673507fa0958eef14ce51b4ac690f1a12aba3207f20230eebfec014e9f0dc5410f8ffba472e1ba557ddc3297507c7408e6f6738880d6ac50305ab18eee034259
     kubectl_sha512=5cb89e741a371a4690436f20f7f130798d6729949004f4cadbc384a283f10a9469536bbac3acb8077a456c6a34faf7e151e2ca1216853436d5470e63691e3078
     shim_sha256=d198c7d5c8352abe68242c46cc69ca8d91d189b84d410e59b8240942a0276bb3
+    crictl_sha256=06e9224e42bc5e23085751e93cccdac89f7930ba6f7a45b8f8fc70ef663c37c4
     ;;
   *)
     echo "unsupported TARGETARCH: ${TARGETARCH}" >&2
@@ -44,6 +46,14 @@ curl -fsSL --retry 3 "${shim_url}" -o "/tmp/${shim_archive}"
 printf '%s  %s\n' "${shim_sha256}" "/tmp/${shim_archive}" | sha256sum -c -
 tar -xzf "/tmp/${shim_archive}" -C /tmp/shim
 install -m 0755 /tmp/shim/image-cri-shim /payload/opt/sealos/payload/usr/bin/image-cri-shim
+crictl_archive="crictl-v1.28.0-linux-${TARGETARCH}.tar.gz"
+crictl_url="https://github.com/kubernetes-sigs/cri-tools/releases/download/v1.28.0/${crictl_archive}"
+rm -f /tmp/crictl.tar.gz
+curl -fsSL --retry 3 "${crictl_url}" -o /tmp/crictl.tar.gz
+printf '%s  /tmp/crictl.tar.gz\n' "${crictl_sha256}" | sha256sum -c -
+tar -xzf /tmp/crictl.tar.gz -C /tmp
+install -m 0755 /tmp/crictl /payload/opt/sealos/payload/usr/bin/crictl
+
 install -m 0755 "$(command -v conntrack)" /payload/opt/sealos/payload/usr/bin/conntrack
 
 # conntrack-tools is linked against musl on Alpine. Keep its loader and
