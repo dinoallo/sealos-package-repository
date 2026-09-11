@@ -3,6 +3,7 @@ set -euo pipefail
 
 package_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 rootfs=$(CDPATH= cd -- "${package_dir}/../.." && pwd)
+payload_dir=${package_dir}/payload
 bin_dir=${BIN_DIR:-/usr/bin}
 registry_domain=${registryDomain:-sealos.hub}
 registry_port=${registryPort:-5000}
@@ -11,12 +12,12 @@ registry_password=${registryPassword:-passw0rd}
 sandbox_image=${sandboxImage:-pause:3.9}
 registry_data=${registryData:-/var/lib/registry}
 
-install -D -m 0755 "${rootfs}/bin/kubeadm" "${bin_dir}/kubeadm"
-install -D -m 0755 "${rootfs}/bin/kubectl" "${bin_dir}/kubectl"
-install -D -m 0755 "${rootfs}/bin/kubelet" "${bin_dir}/kubelet"
-install -D -m 0755 "${rootfs}/bin/crictl" "${bin_dir}/crictl"
-install -D -m 0755 "${rootfs}/bin/conntrack" "${bin_dir}/conntrack"
-install -D -m 0755 "${rootfs}/cri/image-cri-shim" "${bin_dir}/image-cri-shim"
+install -D -m 0755 "${payload_dir}/usr/bin/kubeadm" "${bin_dir}/kubeadm"
+install -D -m 0755 "${payload_dir}/usr/bin/kubectl" "${bin_dir}/kubectl"
+install -D -m 0755 "${payload_dir}/usr/bin/kubelet" "${bin_dir}/kubelet"
+install -D -m 0755 "${payload_dir}/usr/bin/crictl" "${bin_dir}/crictl"
+install -D -m 0755 "${payload_dir}/usr/bin/conntrack" "${bin_dir}/conntrack"
+install -D -m 0755 "${payload_dir}/usr/bin/image-cri-shim" "${bin_dir}/image-cri-shim"
 install -D -m 0755 "${package_dir}/package-assets/kubelet-pre-start.sh" "${bin_dir}/kubelet-pre-start.sh"
 install -D -m 0755 "${package_dir}/package-assets/kubelet-post-stop.sh" "${bin_dir}/kubelet-post-stop.sh"
 

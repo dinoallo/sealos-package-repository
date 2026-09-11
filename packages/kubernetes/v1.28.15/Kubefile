@@ -1,4 +1,12 @@
-FROM ghcr.io/sealos-apps/sealos-pro:kubernetes-v1.28.15
+ARG TARGETARCH=amd64
+
+FROM alpine:3.20 AS builder
+ARG TARGETARCH
+
+COPY build.sh /build.sh
+RUN chmod 0755 /build.sh && /build.sh
+
+FROM scratch
 
 LABEL sealos.io.type="rootfs" \
       sealos.io.version="v1beta1" \
@@ -8,6 +16,21 @@ LABEL sealos.io.type="rootfs" \
       init="bash opt/sealos/package-init.sh" \
       clean="bash opt/sealos/package-clean.sh"
 
+ENV registryDomain=sealos.hub \
+    registryPort=5000 \
+    registryUsername=admin \
+    registryPassword=passw0rd \
+    sandboxImage=pause:3.9 \
+    KUBEADM_POD_SUBNET=10.0.0.0/10 \
+    KUBEADM_SERVICE_SUBNET=10.192.0.0/12 \
+    KUBEADM_SERVICE_RANGE=30000-50000 \
+    KUBEADM_MAX_PODS=180 \
+    KUBEADM_CONTAINERD_DIR=/var/lib/containerd \
+    KUBEADM_CONTAINERD_RUN_DIR=/run/containerd \
+    SEALOS_SYS_CRI_ENDPOINT=/var/run/containerd/containerd.sock \
+    SEALOS_SYS_IMAGE_ENDPOINT=/var/run/image-cri-shim.sock
+
+COPY --from=builder /payload /
 COPY package-init.sh /opt/sealos/package-init.sh
 COPY package-clean.sh /opt/sealos/package-clean.sh
 COPY etc/crictl.yaml /opt/sealos/package-assets/crictl.yaml
