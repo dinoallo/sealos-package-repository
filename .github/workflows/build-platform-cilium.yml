@@ -1,0 +1,28 @@
+name: Build platform package (cilium)
+
+on:
+  push:
+    branches:
+      - master
+    paths:
+      - packages/cilium/**
+      - .github/workflows/build-platform-cilium.yml
+      - .github/workflows/build-platform-package.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: build-platform-cilium-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    uses: ./.github/workflows/build-platform-package.yml
+    with:
+      package: cilium
+      version: v1.17.1
+      context: packages/cilium/v1.17.1
+      image: ghcr.io/${{ github.repository_owner }}/sealos-platform/cilium:v1.17.1

@@ -1,0 +1,133 @@
+name: Build platform package
+
+on:
+  workflow_call:
+    inputs:
+      package:
+        description: Package name
+        required: true
+        type: string
+      version:
+        description: Package version
+        required: true
+        type: string
+      context:
+        description: Package build context
+        required: true
+        type: string
+      image:
+        description: Final multi-architecture image reference
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  SEALOS_VERSION: 5.1.1
+
+jobs:
+  build:
+    name: Build ${{ inputs.package }} (${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+            sealos_sha256: 8437466aa34bb54f6de70ca141a891a24f9e6b64fc8e40a85b177682bb312ff2
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+            sealos_sha256: 0d57dc0a6bf9cadbe98e9c014ccf12ff3b172477815815e685ebead874ecba5b
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Sealos
+        env:
+          ARCH: ${{ matrix.arch }}
+          SEALOS_SHA256: ${{ matrix.sealos_sha256 }}
+        run: |
+          set -euo pipefail
+          archive="sealos_${SEALOS_VERSION}_linux_${ARCH}.tar.gz"
+          curl --fail --location --retry 5 \
+            "https://github.com/labring/sealos/releases/download/v${SEALOS_VERSION}/${archive}" \
+            --output "/tmp/${archive}"
+          printf '%s  %s\n' "${SEALOS_SHA256}" "/tmp/${archive}" | sha256sum --check --status
+          tar -xzf "/tmp/${archive}" -C /tmp sealos
+          sudo install -m 0755 /tmp/sealos /usr/local/bin/sealos
+          sudo sealos version
+
+      - name: Login to GHCR
+        env:
+          REGISTRY_TOKEN: ${{ github.token }}
+        run: |
+          printf '%s' "${REGISTRY_TOKEN}" | sudo sealos login \
+            --username "${GITHUB_ACTOR}" --password-stdin ghcr.io
+
+      - name: Build and push architecture image
+        working-directory: ${{ inputs.context }}
+        env:
+          ARCH: ${{ matrix.arch }}
+          IMAGE: ${{ inputs.image }}
+          PACKAGE: ${{ inputs.package }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          image="${IMAGE}-${ARCH}"
+          build_date="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          sudo sealos build \
+            --pull=always \
+            --platform "linux/${ARCH}" \
+            --label "org.opencontainers.image.source=https://github.com/${GITHUB_REPOSITORY}" \
+            --label "org.opencontainers.image.version=${VERSION}" \
+            --label "org.opencontainers.image.revision=${GITHUB_SHA}" \
+            --label "org.opencontainers.image.created=${build_date}" \
+            --tag "${image}" \
+            --file Kubefile .
+          sudo sealos push "${image}"
+
+  manifest:
+    name: Publish ${{ inputs.package }} manifest
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Sealos
+        env:
+          SEALOS_SHA256: 8437466aa34bb54f6de70ca141a891a24f9e6b64fc8e40a85b177682bb312ff2
+        run: |
+          set -euo pipefail
+          archive="sealos_${SEALOS_VERSION}_linux_amd64.tar.gz"
+          curl --fail --location --retry 5 \
+            "https://github.com/labring/sealos/releases/download/v${SEALOS_VERSION}/${archive}" \
+            --output "/tmp/${archive}"
+          printf '%s  %s\n' "${SEALOS_SHA256}" "/tmp/${archive}" | sha256sum --check --status
+          tar -xzf "/tmp/${archive}" -C /tmp sealos
+          sudo install -m 0755 /tmp/sealos /usr/local/bin/sealos
+          sudo sealos version
+
+      - name: Login to GHCR
+        env:
+          REGISTRY_TOKEN: ${{ github.token }}
+        run: |
+          printf '%s' "${REGISTRY_TOKEN}" | sudo sealos login \
+            --username "${GITHUB_ACTOR}" --password-stdin ghcr.io
+
+      - name: Publish multi-architecture manifest
+        env:
+          IMAGE: ${{ inputs.image }}
+        run: |
+          set -euo pipefail
+          sudo sealos manifest create "${IMAGE}"
+          sudo sealos manifest add "${IMAGE}" "docker://${IMAGE}-amd64"
+          sudo sealos manifest add "${IMAGE}" "docker://${IMAGE}-arm64"
+          sudo sealos manifest push --all "${IMAGE}" "docker://${IMAGE}"

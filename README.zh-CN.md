@@ -61,3 +61,20 @@ distribution 版本。
 
 Platform 的四个构建上下文包含 package 初始化和清理 hook。使用远程安装模式前，
 需要先构建并发布这四个远程镜像；仅在本地构建不会将镜像发布到 GHCR。
+
+## GitHub Package Workflow
+
+每个 platform package 都有一个 GitHub Actions workflow。当向 `master` 推送了
+package 构建上下文的变更，或手动触发 workflow 时，它会分别为 `amd64` 和
+`arm64` 构建 package，推送各架构镜像，并发布 distribution manifest 选中的
+多架构镜像。
+
+Workflow 发布的镜像地址为：
+
+```text
+ghcr.io/<repository-owner>/sealos-platform/<package>:<version>
+```
+
+首次发布后，请在 GHCR package 设置中将每个 package 设为 public，用户才能在
+远程安装时拉取镜像。Workflow 使用仓库的 `GITHUB_TOKEN` 和 `packages: write`
+权限发布镜像，不会自动修改 package 的可见性。

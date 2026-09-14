@@ -66,3 +66,21 @@ the selected package set or remote image mapping changes.
 The platform build contexts include package initialization and cleanup hooks.
 Build and publish the four remote images before using remote installation
 mode; local builds alone do not publish images to GHCR.
+
+## GitHub Package Workflows
+
+Each platform package has a GitHub Actions workflow. A push to `master` that
+changes a package build context, or a manual workflow dispatch, builds the
+package for `amd64` and `arm64`, pushes architecture-specific images, and
+publishes the multi-architecture image selected by the distribution manifest.
+
+The workflows publish to:
+
+```text
+ghcr.io/<repository-owner>/sealos-platform/<package>:<version>
+```
+
+After the first publish, set each GHCR package to public in its package
+settings so users can pull it during remote installation. The workflows use
+the repository `GITHUB_TOKEN` with `packages: write` and do not change package
+visibility.

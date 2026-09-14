@@ -1,0 +1,28 @@
+name: Build platform package (registry)
+
+on:
+  push:
+    branches:
+      - master
+    paths:
+      - packages/registry/**
+      - .github/workflows/build-platform-registry.yml
+      - .github/workflows/build-platform-package.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: build-platform-registry-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    uses: ./.github/workflows/build-platform-package.yml
+    with:
+      package: registry
+      version: v1
+      context: packages/registry/v1
+      image: ghcr.io/${{ github.repository_owner }}/sealos-platform/registry:v1

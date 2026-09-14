@@ -1,0 +1,28 @@
+name: Build platform package (containerd)
+
+on:
+  push:
+    branches:
+      - master
+    paths:
+      - packages/containerd/**
+      - .github/workflows/build-platform-containerd.yml
+      - .github/workflows/build-platform-package.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: build-platform-containerd-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    uses: ./.github/workflows/build-platform-package.yml
+    with:
+      package: containerd
+      version: v1
+      context: packages/containerd/v1
+      image: ghcr.io/${{ github.repository_owner }}/sealos-platform/containerd:v1
