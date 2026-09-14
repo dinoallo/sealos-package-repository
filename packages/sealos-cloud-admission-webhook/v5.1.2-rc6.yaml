@@ -1,10 +1,2 @@
 name: sealos-cloud-admission-webhook
-remote:
-  image: ghcr.io/labring/sealos-cloud-admission-webhook:v5.1.2-rc6
-sources:
-- context: webhooks/admission/deploy
-  file: Kubefile
-  ref: v5.1.2-rc6
-  type: git
-  url: https://github.com/labring/sealos.git
 version: v5.1.2-rc6

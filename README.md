@@ -10,8 +10,10 @@ package-repository/
 ├── distributions/
 │   ├── demo/
 │   │   └── v0.1.0.yaml
-│   └── platform/
-│       └── v0.1.0.yaml
+│   ├── platform/
+│   │   └── v0.1.0.yaml
+│   └── cloud-pro/
+│       └── v5.1.2-rc6.yaml
 └── packages/
     ├── cilium/
     │   └── v1.17.1.yaml
@@ -25,18 +27,73 @@ package-repository/
         └── v1.yaml
 ```
 
-The distribution manifest selects exact package references. The package manifest under `packages/` is the source of
-truth for the image, dependencies, and build sources. Package versions should be immutable; publish a new version
-when a package definition changes.
+## Architecture
 
-The `platform@v0.1.0` manifest is a minimal example where `containerd`, `registry`, `kubernetes`, and `cilium` are
-separate packages. Their reusable package definitions are stored under `packages/`. `dependsOn` controls their
-installation and reverse cleanup order; omitting it means that a package has no dependencies.
+The repository has two layers:
 
-The platform package build contexts include an executable cleanup hook at
-`/opt/sealos/package-clean.sh` and the OCI label `sealos.io/package-clean`. The `remote.image` values use
-`ghcr.io/dinoallo/sealos-platform/...` as their publication targets. Build and publish these images before using the
-remote installation mode; local builds alone do not make them available from GHCR.
+### Package manifests (`packages/<name>/<version>.yaml`)
+
+Package manifests are **pure metadata** — they only describe the package identity and its dependencies.
+They no longer contain `remote`, `source`, or `sources` fields. The decision of _how_ to obtain a package
+(remote image vs. source build) is made at the distribution level.
+
+```yaml
+name: kubernetes
+version: v1.28.15
+dependsOn:
+  - slot: containerd
+    version: ">=v1 <v2"
+  - slot: registry
+    version: ">=v1 <v2"
+```
+
+### Distribution manifests (`distributions/<name>/<version>.yaml`)
+
+Distribution manifests select which packages to include and, optionally, which pre-built images to use.
+The `packageRepo` field points to the Git repository (or local path) where the package definitions live.
+Each package entry is either a plain reference (source build) or a reference with a `remote.image`
+(pre-built image).
+
+```yaml
+name: platform
+version: v0.1.0
+description: Example distribution with independently owned system packages
+packageRepo: https://github.com/dinoallo/sealos-package-repository.git
+packages:
+  - ref: containerd@v1
+  - ref: registry@v1
+  - ref: kubernetes@v1.28.15
+  - ref: cilium@v1.17.1
+```
+
+For remote-only distributions (e.g., `cloud-pro@v5.1.2-rc6`), each package entry includes a
+`remote.image` that references the pre-built OCI image:
+
+```yaml
+packages:
+  - ref: cilium@v1.16.9
+    remote:
+      image: ghcr.io/sealos-apps/sealos-pro:cilium-v1.16.9
+  - ref: kubernetes@v1.28.15-sealos-pro
+    remote:
+      image: ghcr.io/sealos-apps/sealos-pro:kubernetes-v1.28.15
+```
+
+### Resolution modes
+
+The CLI supports three resolution modes:
+
+- **`source`** — builds all packages from source (requires `packageRepo`)
+- **`remote`** — pulls all packages from their `remote.image` (no `packageRepo` needed)
+- **`hybrid`** — uses `remote.image` when available, falls back to source build
+
+## Build context
+
+Package build contexts live alongside their metadata in `packages/<name>/<version>/`. For example,
+`packages/cilium/v1.17.1/` contains the `Kubefile` and any other files needed to build the package
+image. The source build system uses these directories when `packageRepo` is provided.
+
+## Usage
 
 Use this repository directly as the package repository:
 
@@ -55,13 +112,9 @@ sealos distribution validate cloud-pro@v5.1.2-rc6 \
   --repo https://github.com/dinoallo/sealos-package-repository.git
 ```
 
-The rc6 manifest follows the official image references from the Sealos Pro v5.1.2-rc6 bundle. Cloud application
-packages also point to their source contexts in the `v5.1.2-rc6` Git tag of `labring/sealos`; the infrastructure
-packages remain remote-only because the bundle does not publish their source trees. Use `--package-mode hybrid` to
-build source-backed Cloud packages while using the bundle images for the remaining packages.
+For an integration environment with a local registry mirror, edit the distribution manifest's
+`remote.image` fields in a private repository cache or use a separate local repository; the canonical
+fixture remains portable.
 
-For an integration environment with a local registry mirror, edit the manifest's `remote.image` fields in a private
-repository cache or use a separate local repository; the canonical fixture remains portable.
-
-The image and Git URL are placeholders. Replace them with images and source repositories that exist in the target
-environment before installing or building from this example.
+The image and Git URL are placeholders. Replace them with images and source repositories that exist
+in the target environment before installing or building from this example.

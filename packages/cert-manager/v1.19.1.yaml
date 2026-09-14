@@ -1,4 +1,2 @@
 name: cert-manager
-remote:
-  image: ghcr.io/sealos-apps/sealos-pro:cert-manager-v1.19.1
 version: v1.19.1

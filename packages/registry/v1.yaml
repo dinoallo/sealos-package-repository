@@ -1,11 +1,5 @@
 name: registry
 version: v1
 dependsOn:
-  - slot: containerd
-    version: ">=v1 <v2"
-remote:
-  image: ghcr.io/dinoallo/sealos-platform/registry:v1
-sources:
-  - type: local
-    path: packages/registry/v1
-    file: Kubefile
+- slot: containerd
+  version: '>=v1 <v2'

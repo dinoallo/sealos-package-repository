@@ -1,5 +1,6 @@
 name: demo
 version: v0.1.0
 description: Example Sealos distribution
+packageRepo: https://github.com/dinoallo/sealos-package-repository.git
 packages:
-  - demo-web@v0.1.0
+  - ref: demo-web@v0.1.0

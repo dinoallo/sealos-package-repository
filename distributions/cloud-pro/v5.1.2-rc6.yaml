@@ -1,39 +1,110 @@
 name: cloud-pro
 version: v5.1.2-rc6
-description: Sealos Pro v5.1.2-rc6 SOTW locked to the official bundle images/shim/images.txt
+description: Sealos Pro v5.1.2-rc6 SOTW
+packageRepo: https://github.com/dinoallo/sealos-package-repository.git
 packages:
-  - cilium@v1.16.9
-  - cilium@v1.17.17
-  - cilium@v1.13.18
-  - kubernetes@v1.28.15-sealos-pro
-  - cert-manager@v1.19.1
-  - openebs@v3.10.0
-  - higress@v2.1.3
-  - victoria-metrics-k8s-stack@v1.124.0
-  - kubeblocks@v0.8.2
-  - sealos-oss@v1
-  - sealos-minio@v0.1.0
-  - vlogs@v1.31.0
-  - sealos-offline@v0.1.0
-  - dnsmasq@v1
-  - sealos-cloud-user-controller@v5.1.2-rc6
-  - sealos-cloud-terminal-controller@v5.1.2-rc6
-  - sealos-cloud-app-controller@v5.1.2-rc6
-  - sealos-cloud-resources-controller@v5.1.2-rc6
-  - sealos-cloud-account-controller@v5.1.2-rc6
-  - sealos-cloud-license-controller@v5.1.2-rc6
-  - sealos-cloud-job-init-controller@v5.1.2-rc6
-  - sealos-cloud-job-heartbeat-controller@v5.1.2-rc6
-  - sealos-cloud-desktop-frontend@v5.1.2-rc6
-  - sealos-cloud-terminal-frontend@v5.1.2-rc6
-  - sealos-cloud-applaunchpad-frontend@v5.1.2-rc6
-  - sealos-cloud-dbprovider-frontend@v5.1.2-rc6
-  - sealos-cloud-costcenter-frontend@v5.1.2-rc6
-  - sealos-cloud-template-frontend@v5.1.2-rc6
-  - sealos-cloud-license-frontend@v5.1.2-rc6
-  - sealos-cloud-database-service@v5.1.2-rc6
-  - sealos-cloud-account-service@v5.1.2-rc6
-  - sealos-cloud-launchpad-service@v5.1.2-rc6
-  - sealos-cloud-vlogs-service@v5.1.2-rc6
-  - sealos-cloud-admission-webhook@v5.1.2-rc6
-  - sealos-cloud-node-controller@v5.1.2-rc6
+  - ref: cilium@v1.16.9
+    remote:
+      image: ghcr.io/sealos-apps/sealos-pro:cilium-v1.16.9
+  - ref: cilium@v1.17.17
+    remote:
+      image: ghcr.io/sealos-apps/sealos-pro:cilium-v1.17.17
+  - ref: cilium@v1.13.18
+    remote:
+      image: ghcr.io/sealos-apps/sealos-pro:cilium-v1.13.18
+  - ref: kubernetes@v1.28.15-sealos-pro
+    remote:
+      image: ghcr.io/sealos-apps/sealos-pro:kubernetes-v1.28.15
+  - ref: cert-manager@v1.19.1
+    remote:
+      image: ghcr.io/sealos-apps/sealos-pro:cert-manager-v1.19.1
+  - ref: openebs@v3.10.0
+    remote:
+      image: ghcr.io/sealos-apps/sealos-pro:openebs-v3.10.0
+  - ref: higress@v2.1.3
+    remote:
+      image: ghcr.io/sealos-apps/sealos-pro:higress-v2.1.3
+  - ref: victoria-metrics-k8s-stack@v1.124.0
+    remote:
+      image: ghcr.io/sealos-apps/sealos-pro:victoria-metrics-k8s-stack-v1.124.0
+  - ref: kubeblocks@v0.8.2
+    remote:
+      image: ghcr.io/sealos-apps/sealos-pro:kubeblocks-v0.8.2
+  - ref: sealos-oss@v1
+    remote:
+      image: ghcr.io/sealos-apps/sealos-pro:sealos-oss-v1
+  - ref: sealos-minio@v0.1.0
+    remote:
+      image: ghcr.io/sealos-apps/sealos-pro:sealos-minio-v0.1.0
+  - ref: vlogs@v1.31.0
+    remote:
+      image: ghcr.io/sealos-apps/sealos-pro:vlogs-v1.31.0
+  - ref: sealos-offline@v0.1.0
+    remote:
+      image: ghcr.io/sealos-apps/sealos-pro:sealos-offline-v0.1.0
+  - ref: dnsmasq@v1
+    remote:
+      image: ghcr.io/sealos-apps/sealos-pro:dnsmasq-v1
+  - ref: sealos-cloud-user-controller@v5.1.2-rc6
+    remote:
+      image: ghcr.io/labring/sealos-cloud-user-controller:v5.1.2-rc6
+  - ref: sealos-cloud-terminal-controller@v5.1.2-rc6
+    remote:
+      image: ghcr.io/labring/sealos-cloud-terminal-controller:v5.1.2-rc6
+  - ref: sealos-cloud-app-controller@v5.1.2-rc6
+    remote:
+      image: ghcr.io/labring/sealos-cloud-app-controller:v5.1.2-rc6
+  - ref: sealos-cloud-resources-controller@v5.1.2-rc6
+    remote:
+      image: ghcr.io/labring/sealos-cloud-resources-controller:v5.1.2-rc6
+  - ref: sealos-cloud-account-controller@v5.1.2-rc6
+    remote:
+      image: ghcr.io/labring/sealos-cloud-account-controller:v5.1.2-rc6
+  - ref: sealos-cloud-license-controller@v5.1.2-rc6
+    remote:
+      image: ghcr.io/labring/sealos-cloud-license-controller:v5.1.2-rc6
+  - ref: sealos-cloud-job-init-controller@v5.1.2-rc6
+    remote:
+      image: ghcr.io/labring/sealos-cloud-job-init-controller:v5.1.2-rc6
+  - ref: sealos-cloud-job-heartbeat-controller@v5.1.2-rc6
+    remote:
+      image: ghcr.io/labring/sealos-cloud-job-heartbeat-controller:v5.1.2-rc6
+  - ref: sealos-cloud-desktop-frontend@v5.1.2-rc6
+    remote:
+      image: ghcr.io/labring/sealos-cloud-desktop-frontend:v5.1.2-rc6
+  - ref: sealos-cloud-terminal-frontend@v5.1.2-rc6
+    remote:
+      image: ghcr.io/labring/sealos-cloud-terminal-frontend:v5.1.2-rc6
+  - ref: sealos-cloud-applaunchpad-frontend@v5.1.2-rc6
+    remote:
+      image: ghcr.io/labring/sealos-cloud-applaunchpad-frontend:v5.1.2-rc6
+  - ref: sealos-cloud-dbprovider-frontend@v5.1.2-rc6
+    remote:
+      image: ghcr.io/labring/sealos-cloud-dbprovider-frontend:v5.1.2-rc6
+  - ref: sealos-cloud-costcenter-frontend@v5.1.2-rc6
+    remote:
+      image: ghcr.io/labring/sealos-cloud-costcenter-frontend:v5.1.2-rc6
+  - ref: sealos-cloud-template-frontend@v5.1.2-rc6
+    remote:
+      image: ghcr.io/labring/sealos-cloud-template-frontend:v5.1.2-rc6
+  - ref: sealos-cloud-license-frontend@v5.1.2-rc6
+    remote:
+      image: ghcr.io/labring/sealos-cloud-license-frontend:v5.1.2-rc6
+  - ref: sealos-cloud-database-service@v5.1.2-rc6
+    remote:
+      image: ghcr.io/labring/sealos-cloud-database-service:v5.1.2-rc6
+  - ref: sealos-cloud-account-service@v5.1.2-rc6
+    remote:
+      image: ghcr.io/labring/sealos-cloud-account-service:v5.1.2-rc6
+  - ref: sealos-cloud-launchpad-service@v5.1.2-rc6
+    remote:
+      image: ghcr.io/labring/sealos-cloud-launchpad-service:v5.1.2-rc6
+  - ref: sealos-cloud-vlogs-service@v5.1.2-rc6
+    remote:
+      image: ghcr.io/labring/sealos-cloud-vlogs-service:v5.1.2-rc6
+  - ref: sealos-cloud-admission-webhook@v5.1.2-rc6
+    remote:
+      image: ghcr.io/labring/sealos-cloud-admission-webhook:v5.1.2-rc6
+  - ref: sealos-cloud-node-controller@v5.1.2-rc6
+    remote:
+      image: ghcr.io/labring/sealos-cloud-node-controller:v5.1.2-rc6

@@ -1,4 +1,2 @@
 name: openebs
-remote:
-  image: ghcr.io/sealos-apps/sealos-pro:openebs-v3.10.0
 version: v3.10.0

@@ -1,10 +1,2 @@
 name: sealos-cloud-node-controller
-remote:
-  image: ghcr.io/labring/sealos-cloud-node-controller:v5.1.2-rc6
-sources:
-- context: controllers/node/deploy
-  file: Kubefile
-  ref: v5.1.2-rc6
-  type: git
-  url: https://github.com/labring/sealos.git
 version: v5.1.2-rc6

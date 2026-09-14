@@ -1,8 +1,9 @@
 name: platform
 version: v0.1.0
 description: Example distribution with independently owned system packages
+packageRepo: https://github.com/dinoallo/sealos-package-repository.git
 packages:
-  - containerd@v1
-  - registry@v1
-  - kubernetes@v1.28.15
-  - cilium@v1.17.1
+  - ref: containerd@v1
+  - ref: registry@v1
+  - ref: kubernetes@v1.28.15
+  - ref: cilium@v1.17.1

@@ -1,10 +1,2 @@
 name: sealos-cloud-terminal-frontend
-remote:
-  image: ghcr.io/labring/sealos-cloud-terminal-frontend:v5.1.2-rc6
-sources:
-- context: frontend/providers/terminal/deploy
-  file: Kubefile
-  ref: v5.1.2-rc6
-  type: git
-  url: https://github.com/labring/sealos.git
 version: v5.1.2-rc6
