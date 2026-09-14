@@ -1,67 +1,68 @@
-# Package Repository Example
+# Sealos Package Repository
 
 [简体中文](README.zh-CN.md)
 
-This directory is a documentation-only example of the repository layout used by Sealos. It is not embedded in the
-Sealos binary and is not used as a runtime fallback.
+This repository currently maintains one distribution: `platform`. Other
+distributions and packages will be added after the Sealos distribution
+workflow is stable.
+
+## Repository Layout
 
 ```text
-package-repository/
+sealos-package-repository/
 ├── distributions/
-│   ├── demo/
-│   │   └── v0.1.0.yaml
 │   └── platform/
 │       └── v0.1.0.yaml
 └── packages/
     ├── cilium/
-    │   └── v1.17.1.yaml
+    │   ├── v1.17.1.yaml
+    │   └── v1.17.1/              # build context
     ├── containerd/
-    │   └── v1.yaml
-    ├── demo-web/
-    │   └── v0.1.0.yaml
+    │   ├── v1.yaml
+    │   └── v1/                   # build context
     ├── kubernetes/
-    │   └── v1.28.15.yaml
+    │   ├── v1.28.15.yaml
+    │   └── v1.28.15/             # build context
     └── registry/
-        └── v1.yaml
+        ├── v1.yaml
+        └── v1/                   # build context
 ```
 
-The distribution manifest selects exact package references. The package manifest under `packages/` is the source of
-truth for the image, dependencies, and build sources. Package versions should be immutable; publish a new version
-when a package definition changes.
+The `platform@v0.1.0` manifest selects these exact package references and
+assigns their remote images. Package manifests contain only package metadata
+and dependency constraints. Build contexts remain next to their package
+metadata and contain the `Kubefile` and lifecycle assets.
 
-The `platform@v0.1.0` manifest is a minimal example where `containerd`, `registry`, `kubernetes`, and `cilium` are
-separate packages. Their reusable package definitions are stored under `packages/`. `dependsOn` controls their
-installation and reverse cleanup order; omitting it means that a package has no dependencies.
+The installation order is determined by the dependency graph:
 
-The platform package build contexts include an executable cleanup hook at
-`/opt/sealos/package-clean.sh` and the OCI label `sealos.io/package-clean`. The `remote.image` values use
-`ghcr.io/dinoallo/sealos-platform/...` as their publication targets. Build and publish these images before using the
-remote installation mode; local builds alone do not make them available from GHCR.
-
-Use this repository directly as the package repository:
-
-```shell
-sealos distribution list \
-  --repo https://github.com/dinoallo/sealos-package-repository.git
-
-sealos distribution show demo@v0.1.0 \
-  --repo https://github.com/dinoallo/sealos-package-repository.git
+```text
+containerd -> registry -> kubernetes -> cilium
 ```
 
-The Sealos Pro rc6 SOTW is available as `cloud-pro@v5.1.2-rc6` and is the default distribution for the native installer:
+The package repository URL is recorded in the distribution manifest as
+`packageRepo`. Remote package installation uses the images selected by the
+distribution; source-mode builds use the package build contexts. The current
+source-mode resolver should be given a local checkout of this repository;
+remote Git source cloning is not part of the stable workflow yet.
 
-```shell
-sealos distribution validate cloud-pro@v5.1.2-rc6 \
-  --repo https://github.com/dinoallo/sealos-package-repository.git
+## Distribution Manifest
+
+The current manifest follows the distribution-level acquisition model:
+
+```yaml
+name: platform
+version: v0.1.0
+packageRepo: https://github.com/dinoallo/sealos-package-repository.git
+packages:
+  - ref: containerd@v1
+    remote:
+      image: ghcr.io/dinoallo/sealos-platform/containerd:v1
 ```
 
-The rc6 manifest follows the official image references from the Sealos Pro v5.1.2-rc6 bundle. Cloud application
-packages also point to their source contexts in the `v5.1.2-rc6` Git tag of `labring/sealos`; the infrastructure
-packages remain remote-only because the bundle does not publish their source trees. Use `--package-mode hybrid` to
-build source-backed Cloud packages while using the bundle images for the remaining packages.
+Package versions are immutable. Publish a new package version when its
+metadata or build context changes, and publish a new distribution version when
+the selected package set or remote image mapping changes.
 
-For an integration environment with a local registry mirror, edit the manifest's `remote.image` fields in a private
-repository cache or use a separate local repository; the canonical fixture remains portable.
-
-The image and Git URL are placeholders. Replace them with images and source repositories that exist in the target
-environment before installing or building from this example.
+The platform build contexts include package initialization and cleanup hooks.
+Build and publish the four remote images before using remote installation
+mode; local builds alone do not publish images to GHCR.

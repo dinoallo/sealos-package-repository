@@ -3,11 +3,3 @@ version: v1
 dependsOn:
   - slot: containerd
     version: ">=v1 <v2"
-remote:
-  image: ghcr.io/dinoallo/sealos-platform/registry:v1
-sources:
-  - type: git
-    url: https://github.com/dinoallo/sealos-package-repository.git
-    ref: master
-    context: packages/registry/v1
-    file: Kubefile

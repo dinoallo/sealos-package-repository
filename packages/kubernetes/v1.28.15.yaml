@@ -5,11 +5,3 @@ dependsOn:
     version: ">=v1 <v2"
   - slot: registry
     version: ">=v1 <v2"
-remote:
-  image: ghcr.io/dinoallo/sealos-platform/kubernetes:v1.28.15
-sources:
-  - type: git
-    url: https://github.com/dinoallo/sealos-package-repository.git
-    ref: master
-    context: packages/kubernetes/v1.28.15
-    file: Kubefile

@@ -1,5 +1,0 @@
-name: demo
-version: v0.1.0
-description: Example Sealos distribution
-packages:
-  - demo-web@v0.1.0

@@ -1,4 +1,0 @@
-name: dnsmasq
-remote:
-  image: ghcr.io/sealos-apps/sealos-pro:dnsmasq-v1
-version: v1

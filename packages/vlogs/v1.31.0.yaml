@@ -1,4 +1,0 @@
-name: vlogs
-remote:
-  image: ghcr.io/sealos-apps/sealos-pro:vlogs-v1.31.0
-version: v1.31.0

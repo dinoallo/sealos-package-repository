@@ -1,4 +1,0 @@
-name: sealos-oss
-remote:
-  image: ghcr.io/sealos-apps/sealos-pro:sealos-oss-v1
-version: v1

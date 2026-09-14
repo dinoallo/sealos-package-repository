@@ -1,4 +1,0 @@
-name: kubeblocks
-remote:
-  image: ghcr.io/sealos-apps/sealos-pro:kubeblocks-v0.8.2
-version: v0.8.2

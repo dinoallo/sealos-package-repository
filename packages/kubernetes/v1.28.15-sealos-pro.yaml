@@ -1,4 +1,0 @@
-name: kubernetes
-version: v1.28.15-sealos-pro
-remote:
-  image: ghcr.io/sealos-apps/sealos-pro:kubernetes-v1.28.15
