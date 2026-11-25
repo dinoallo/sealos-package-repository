@@ -1,0 +1,20 @@
+ARG TARGETARCH=amd64
+
+FROM alpine:3.20 AS builder
+ARG TARGETARCH
+
+COPY build.sh /build.sh
+RUN chmod 0755 /build.sh && /build.sh
+
+FROM scratch
+
+LABEL sealos.io.type="rootfs" \
+      sealos.io.version="v1beta1" \
+      sealos.io/package-init="bash opt/sealos/package-init.sh" \
+      sealos.io/package-clean="/opt/sealos/package-clean.sh" \
+      init="bash opt/sealos/package-init.sh" \
+      clean="bash opt/sealos/package-clean.sh"
+
+COPY --from=builder /payload/registry /registry
+COPY package-init.sh /opt/sealos/package-init.sh
+COPY package-clean.sh /opt/sealos/package-clean.sh

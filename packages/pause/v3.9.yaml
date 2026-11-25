@@ -1,0 +1,7 @@
+name: pause
+version: v3.9
+dependsOn:
+  - slot: containerd
+    version: ">=v1 <v2"
+  - slot: registry
+    version: ">=v1 <v2"

@@ -20,6 +20,12 @@ sealos-package-repository/
     ├── containerd/
     │   ├── v1.yaml
     │   └── v1/                   # build context
+    ├── image-cri-shim/
+    │   ├── v0.1.0.yaml
+    │   └── v0.1.0/               # build context
+    ├── pause/
+    │   ├── v3.9.yaml
+    │   └── v3.9/                 # build context
     ├── kubernetes/
     │   ├── v1.28.15.yaml
     │   └── v1.28.15/             # build context
@@ -36,7 +42,7 @@ metadata and contain the `Kubefile` and lifecycle assets.
 The installation order is determined by the dependency graph:
 
 ```text
-containerd -> registry -> kubernetes -> cilium
+containerd -> registry -> image-cri-shim -> pause -> kubernetes -> cilium
 ```
 
 The package repository URL is recorded in the distribution manifest as
@@ -64,8 +70,29 @@ metadata or build context changes, and publish a new distribution version when
 the selected package set or remote image mapping changes.
 
 The platform build contexts include package initialization and cleanup hooks.
-Build and publish the four remote images before using remote installation
+Build and publish the six remote images before using remote installation
 mode; local builds alone do not publish images to GHCR.
+
+## Bundled Images
+
+The `pause`, `kubernetes` and `cilium` packages ship their workload images
+inside the package image as registry data under `/registry/docker` (built
+with `crane` into a temporary registry). Their `package-init.sh` copies that
+tree into the in-cluster registry data directory (`registryData`, default
+`/var/lib/registry`) before the images are needed:
+
+- `pause` seeds `pause:3.9`, the kubelet sandbox image.
+- `kubernetes` seeds every image reported by
+  `kubeadm config images list` for its version except the sandbox image,
+  under the repository names `sealos.hub:5000` serves them with
+  (`kube-apiserver`, `etcd`, `coredns/coredns`, ...).
+- `cilium` seeds the agent, `operator-generic` and `cilium-envoy` images and
+  points the chart at them with `image.override`, `operator.image.override`
+  and `envoy.image.override`; the bundled references are generated into
+  `payload/cilium/images.env` at build time.
+
+Cleanup hooks leave the seeded images in the shared registry because other
+packages or a reinstall may depend on them.
 
 ## GitHub Package Workflows
 

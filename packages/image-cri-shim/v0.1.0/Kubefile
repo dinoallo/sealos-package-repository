@@ -1,0 +1,28 @@
+ARG TARGETARCH=amd64
+
+FROM golang:1.23-alpine AS builder
+ARG TARGETARCH
+
+COPY build.sh /build.sh
+RUN chmod 0755 /build.sh && /build.sh
+
+FROM scratch
+
+LABEL sealos.io.type="rootfs" \
+      sealos.io.version="v1beta1" \
+      sealos.io/package-init="bash opt/sealos/package-init.sh" \
+      sealos.io/package-clean="/opt/sealos/package-clean.sh" \
+      init="bash opt/sealos/package-init.sh" \
+      clean="bash opt/sealos/package-clean.sh"
+
+ENV registryDomain=sealos.hub \
+    registryPort=5000 \
+    registryUsername=admin \
+    registryPassword=passw0rd \
+    criSocket=/var/run/containerd/containerd.sock \
+    shimSocket=/var/run/image-cri-shim.sock
+
+COPY --from=builder /payload/image-cri-shim /opt/sealos/payload/usr/bin/image-cri-shim
+COPY etc /etc
+COPY package-init.sh /opt/sealos/package-init.sh
+COPY package-clean.sh /opt/sealos/package-clean.sh

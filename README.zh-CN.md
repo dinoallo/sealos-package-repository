@@ -19,6 +19,12 @@ sealos-package-repository/
     ├── containerd/
     │   ├── v1.yaml
     │   └── v1/                   # 构建上下文
+    ├── image-cri-shim/
+    │   ├── v0.1.0.yaml
+    │   └── v0.1.0/               # 构建上下文
+    ├── pause/
+    │   ├── v3.9.yaml
+    │   └── v3.9/                 # 构建上下文
     ├── kubernetes/
     │   ├── v1.28.15.yaml
     │   └── v1.28.15/             # 构建上下文
@@ -34,7 +40,7 @@ sealos-package-repository/
 依赖图决定安装顺序：
 
 ```text
-containerd -> registry -> kubernetes -> cilium
+containerd -> registry -> image-cri-shim -> pause -> kubernetes -> cilium
 ```
 
 Distribution manifest 通过 `packageRepo` 记录 package repository 地址。远程安装
@@ -59,8 +65,25 @@ Package 版本应保持不可变。当 metadata 或构建上下文发生变化�
 package 版本；当选中的 package 集合或远程镜像映射发生变化时发布新的
 distribution 版本。
 
-Platform 的四个构建上下文包含 package 初始化和清理 hook。使用远程安装模式前，
-需要先构建并发布这四个远程镜像；仅在本地构建不会将镜像发布到 GHCR。
+Platform 的六个构建上下文包含 package 初始化和清理 hook。使用远程安装模式前，
+需要先构建并发布这六个远程镜像；仅在本地构建不会将镜像发布到 GHCR。
+
+## 内置镜像
+
+`pause`、`kubernetes` 和 `cilium` 三个 package 把工作负载镜像以 registry 数据的
+形式（`/registry/docker`，构建时通过 `crane` 推入临时 registry）直接打进 package
+镜像。各自的 `package-init.sh` 会在镜像被使用之前把这份数据复制到集群内 registry
+的数据目录（`registryData`，默认 `/var/lib/registry`）：
+
+- `pause` 提供 kubelet sandbox 镜像 `pause:3.9`。
+- `kubernetes` 提供该版本 `kubeadm config images list` 列出的全部镜像（sandbox 镜像
+  除外），仓库名与 `sealos.hub:5000` 对外的名字一致（`kube-apiserver`、`etcd`、
+  `coredns/coredns` 等）。
+- `cilium` 提供 agent、`operator-generic` 和 `cilium-envoy` 三个镜像，并通过
+  `image.override`、`operator.image.override`、`envoy.image.override` 让 chart 直接
+  引用它们；内置引用列表由构建生成到 `payload/cilium/images.env`。
+
+清理 hook 不会删除已灌入共享 registry 的镜像，因为其他 package 或重装可能仍依赖它们。
 
 ## GitHub Package Workflow
 

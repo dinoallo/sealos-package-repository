@@ -9,6 +9,12 @@ packages:
   - ref: registry@v1
     remote:
       image: ghcr.io/dinoallo/sealos-platform/registry:v1
+  - ref: image-cri-shim@v0.1.0
+    remote:
+      image: ghcr.io/dinoallo/sealos-platform/image-cri-shim:v0.1.0
+  - ref: pause@v3.9
+    remote:
+      image: ghcr.io/dinoallo/sealos-platform/pause:v3.9
   - ref: kubernetes@v1.28.15
     remote:
       image: ghcr.io/dinoallo/sealos-platform/kubernetes:v1.28.15

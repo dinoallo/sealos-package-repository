@@ -15,7 +15,9 @@ LABEL sealos.io.type="rootfs" \
       init="bash opt/sealos/package-init.sh" \
       clean="bash opt/sealos/package-clean.sh"
 
-ENV KUBEADM_POD_SUBNET=10.0.0.0/10 \
+ENV registryDomain=sealos.hub \
+    registryPort=5000 \
+    KUBEADM_POD_SUBNET=10.0.0.0/10 \
     KUBEADM_SERVICE_RANGE=30000-50000 \
     CILIUM_MASKSIZE=24 \
     CILIUM_NATIVE=false

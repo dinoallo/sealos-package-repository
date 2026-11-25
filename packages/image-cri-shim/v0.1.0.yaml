@@ -1,0 +1,7 @@
+name: image-cri-shim
+version: v0.1.0
+dependsOn:
+  - slot: containerd
+    version: ">=v1 <v2"
+  - slot: registry
+    version: ">=v1 <v2"

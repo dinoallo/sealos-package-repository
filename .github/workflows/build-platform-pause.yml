@@ -1,0 +1,28 @@
+name: Build platform package (pause)
+
+on:
+  push:
+    branches:
+      - master
+    paths:
+      - packages/pause/**
+      - .github/workflows/build-platform-pause.yml
+      - .github/workflows/build-platform-package.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: build-platform-pause-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    uses: ./.github/workflows/build-platform-package.yml
+    with:
+      package: pause
+      version: v3.9
+      context: packages/pause/v3.9
+      image: ghcr.io/${{ github.repository_owner }}/sealos-platform/pause:v3.9
