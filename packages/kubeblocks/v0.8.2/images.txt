@@ -1,0 +1,14 @@
+# Bundled images: <source reference> <repository served by the in-cluster registry>.
+#
+# The target is the repository image-cri-shim derives when it rewrites the
+# source reference to sealos.hub:<port>: the registry domain is dropped and
+# Docker Hub official images live under library/. Addon runtime images (MySQL,
+# PostgreSQL, MongoDB, Redis, PolarDB, csi-s3, ...) are intentionally not
+# bundled here; they belong to separate addon packages.
+ghcr.io/labring/kubeblocks:polardb-pg-ha-0.8.4 labring/kubeblocks:polardb-pg-ha-0.8.4
+ghcr.io/labring/kubeblocks-tools:polardb-pg-ha-0.8.4 labring/kubeblocks-tools:polardb-pg-ha-0.8.4
+ghcr.io/labring/kubeblocks-datascript:polardb-pg-ha-0.8.4 labring/kubeblocks-datascript:polardb-pg-ha-0.8.4
+ghcr.io/labring/kubeblocks-dataprotection:polardb-pg-ha-0.8.4 labring/kubeblocks-dataprotection:polardb-pg-ha-0.8.4
+docker.io/apecloud/kubeblocks-charts:0.8.2 apecloud/kubeblocks-charts:0.8.2
+docker.io/apecloud/snapshot-controller:v6.2.1 apecloud/snapshot-controller:v6.2.1
+docker.io/apecloud/datasafed:0.1.0 apecloud/datasafed:0.1.0

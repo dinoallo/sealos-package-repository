@@ -1,0 +1,28 @@
+name: Build platform package (kubeblocks)
+
+on:
+  push:
+    branches:
+      - master
+    paths:
+      - packages/kubeblocks/**
+      - .github/workflows/build-platform-kubeblocks.yml
+      - .github/workflows/build-platform-package.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: build-platform-kubeblocks-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    uses: ./.github/workflows/build-platform-package.yml
+    with:
+      package: kubeblocks
+      version: v0.8.2
+      context: packages/kubeblocks/v0.8.2
+      image: ghcr.io/${{ github.repository_owner }}/sealos-platform/kubeblocks:v0.8.2

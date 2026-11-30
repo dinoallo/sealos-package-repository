@@ -2,9 +2,10 @@
 
 [简体中文](README.zh-CN.md)
 
-This repository currently maintains one distribution: `platform`. Other
-distributions and packages will be added after the Sealos distribution
-workflow is stable.
+This repository currently maintains one distribution: `platform`, plus the
+optional `kubeblocks` package that builds on it but is not yet selected by the
+distribution manifest. Other distributions and packages will be added after
+the Sealos distribution workflow is stable.
 
 ## Repository Layout
 
@@ -23,6 +24,9 @@ sealos-package-repository/
     ├── image-cri-shim/
     │   ├── v0.1.0.yaml
     │   └── v0.1.0/               # build context
+    ├── kubeblocks/
+    │   ├── v0.8.2.yaml
+    │   └── v0.8.2/               # build context (not in platform yet)
     ├── pause/
     │   ├── v3.9.yaml
     │   └── v3.9/                 # build context
@@ -43,7 +47,17 @@ The installation order is determined by the dependency graph:
 
 ```text
 containerd -> registry -> image-cri-shim -> pause -> kubernetes -> cilium
+                                                                    └-> kubeblocks (optional)
 ```
+
+`kubeblocks` is a stand-alone package built from the `sealos-pro` KubeBlocks
+cluster image. It installs the KubeBlocks core (operator, CRDs, `kbcli`, the
+addon chart archive and the `snapshot-controller` addon) and depends on
+`kubernetes` and `cilium`. None of the database addon images (MySQL, PostgreSQL,
+MongoDB, Redis, csi-s3, PolarDB, ...) are bundled; the built-in addons that
+KubeBlocks enables on its own only install custom resources, so provide their
+runtime images as separate packages that depend on `kubeblocks`. See
+`packages/kubeblocks/v0.8.2/README.md` for the bundled image list and hooks.
 
 The package repository URL is recorded in the distribution manifest as
 `packageRepo`. Remote package installation uses the images selected by the
@@ -90,6 +104,13 @@ tree into the in-cluster registry data directory (`registryData`, default
   points the chart at them with `image.override`, `operator.image.override`
   and `envoy.image.override`; the bundled references are generated into
   `payload/cilium/images.env` at build time.
+
+`kubeblocks` follows the same seeding step but keeps its registry payload under
+`opt/sealos/payload/registry` rather than `/registry`, so sealos does not mirror
+the bundle into the cluster rootfs a second time. The image list lives in
+`images.txt` and the repository names match what `image-cri-shim` asks for
+after rewriting the chart's `ghcr.io`/`docker.io` references (domain dropped,
+Docker Hub official images under `library/`).
 
 Cleanup hooks leave the seeded images in the shared registry because other
 packages or a reinstall may depend on them.

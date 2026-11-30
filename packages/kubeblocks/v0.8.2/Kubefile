@@ -1,0 +1,37 @@
+ARG TARGETARCH=amd64
+
+FROM alpine:3.20 AS builder
+ARG TARGETARCH
+
+COPY build.sh /build.sh
+COPY images.txt /images.txt
+RUN chmod 0755 /build.sh && /build.sh
+
+FROM docker.io/labring/kubeblocks:v0.8.2 AS kubeblocks
+
+FROM scratch
+
+LABEL sealos.io.type="rootfs" \
+      sealos.io.version="v1beta1" \
+      sealos.io.package-init="bash opt/sealos/package-init.sh" \
+      sealos.io.package-clean="/opt/sealos/package-clean.sh" \
+      init="bash opt/sealos/package-init.sh" \
+      clean="bash opt/sealos/package-clean.sh"
+
+ENV registryDomain=sealos.hub \
+    registryPort=5000 \
+    registryData=/var/lib/registry
+
+# The bundled registry payload lives under opt/sealos/payload rather than
+# /registry so sealos does not mirror it into the cluster rootfs a second
+# time; package-init.sh seeds the shared registry from this directory.
+COPY --from=builder /payload /
+COPY --from=kubeblocks /charts/kubeblocks /charts/kubeblocks
+COPY --from=kubeblocks /opt/kbcli /opt/kbcli
+COPY manifests manifests
+COPY values values
+COPY LICENSE.md LICENSE.md
+COPY package-init.sh /opt/sealos/package-init.sh
+COPY package-clean.sh /opt/sealos/package-clean.sh
+
+CMD ["bash", "opt/sealos/package-init.sh"]
