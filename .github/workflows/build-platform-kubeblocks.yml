@@ -5,7 +5,7 @@ on:
     branches:
       - master
     paths:
-      - packages/kubeblocks/**
+      - packages/kubeblocks/v0.8.2/**
       - .github/workflows/build-platform-kubeblocks.yml
       - .github/workflows/build-platform-package.yml
   workflow_dispatch:

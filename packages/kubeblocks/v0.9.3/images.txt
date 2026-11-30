@@ -1,0 +1,20 @@
+# Bundled images: <source reference> <repository served by the in-cluster registry>.
+#
+# The target is the repository image-cri-shim derives when it rewrites the
+# source reference to sealos.hub:<port>: the registry domain is dropped and
+# Docker Hub official images live under library/. Addon runtime images (MySQL,
+# PostgreSQL, MongoDB, Redis, PolarDB, csi-s3, ...) are intentionally not
+# bundled here; they belong to separate addon packages.
+#
+# The four control-plane images are built from the fix/v0.9.3 branch of
+# github.com/dinoallo/kubeblocks (the fork's release-image.yml workflow pushes
+# them to GHCR). build.sh rewrites the ghcr.io/dinoallo prefix when
+# FORK_IMAGE_REPO is set, so a local build can point at a private registry
+# that serves the same tags.
+ghcr.io/dinoallo/kubeblocks:v0.9.3 dinoallo/kubeblocks:v0.9.3
+ghcr.io/dinoallo/kubeblocks-tools:v0.9.3 dinoallo/kubeblocks-tools:v0.9.3
+ghcr.io/dinoallo/kubeblocks-datascript:v0.9.3 dinoallo/kubeblocks-datascript:v0.9.3
+ghcr.io/dinoallo/kubeblocks-dataprotection:v0.9.3 dinoallo/kubeblocks-dataprotection:v0.9.3
+docker.io/apecloud/kubeblocks-charts:0.9.3 apecloud/kubeblocks-charts:0.9.3
+docker.io/apecloud/snapshot-controller:v6.2.1 apecloud/snapshot-controller:v6.2.1
+docker.io/apecloud/datasafed:0.2.0 apecloud/datasafed:0.2.0

@@ -1,0 +1,10 @@
+resources: {}
+
+tolerations:
+  - effect: NoSchedule
+    key: kb-controller
+    operator: Equal
+    value: "true"
+
+nodeSelector: {}
+affinity: {}

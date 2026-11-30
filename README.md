@@ -26,7 +26,9 @@ sealos-package-repository/
     │   └── v0.1.0/               # build context
     ├── kubeblocks/
     │   ├── v0.8.2.yaml
-    │   └── v0.8.2/               # build context (not in platform yet)
+    │   ├── v0.8.2/               # build context (not in platform yet)
+    │   ├── v0.9.3.yaml
+    │   └── v0.9.3/               # build context (not in platform yet)
     ├── pause/
     │   ├── v3.9.yaml
     │   └── v3.9/                 # build context
@@ -50,14 +52,16 @@ containerd -> registry -> image-cri-shim -> pause -> kubernetes -> cilium
                                                                     └-> kubeblocks (optional)
 ```
 
-`kubeblocks` is a stand-alone package built from the `sealos-pro` KubeBlocks
-cluster image. It installs the KubeBlocks core (operator, CRDs, `kbcli`, the
-addon chart archive and the `snapshot-controller` addon) and depends on
-`kubernetes` and `cilium`. None of the database addon images (MySQL, PostgreSQL,
-MongoDB, Redis, csi-s3, PolarDB, ...) are bundled; the built-in addons that
-KubeBlocks enables on its own only install custom resources, so provide their
-runtime images as separate packages that depend on `kubeblocks`. See
-`packages/kubeblocks/v0.8.2/README.md` for the bundled image list and hooks.
+`kubeblocks` is a stand-alone package available in two versions: `v0.8.2`,
+built from the `sealos-pro` KubeBlocks cluster image, and `v0.9.3`, built from
+the `fix/v0.9.3` branch of `dinoallo/kubeblocks`. Both install the KubeBlocks
+core (operator, CRDs, `kbcli`, the addon chart archive and the
+`snapshot-controller` addon) and depend on `kubernetes` and `cilium`. None of
+the database addon images (MySQL, PostgreSQL, MongoDB, Redis, csi-s3, PolarDB,
+...) are bundled; the built-in addons that KubeBlocks enables on its own only
+install custom resources, so provide their runtime images as separate packages
+that depend on `kubeblocks`. See `packages/kubeblocks/v0.8.2/README.md` and
+`packages/kubeblocks/v0.9.3/README.md` for the bundled image lists and hooks.
 
 The package repository URL is recorded in the distribution manifest as
 `packageRepo`. Remote package installation uses the images selected by the

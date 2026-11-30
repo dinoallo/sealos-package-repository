@@ -25,7 +25,9 @@ sealos-package-repository/
     │   └── v0.1.0/               # 构建上下文
     ├── kubeblocks/
     │   ├── v0.8.2.yaml
-    │   └── v0.8.2/               # 构建上下文（尚未加入 platform）
+    │   ├── v0.8.2/               # 构建上下文（尚未加入 platform）
+    │   ├── v0.9.3.yaml
+    │   └── v0.9.3/               # 构建上下文（尚未加入 platform）
     ├── pause/
     │   ├── v3.9.yaml
     │   └── v3.9/                 # 构建上下文
@@ -48,13 +50,14 @@ containerd -> registry -> image-cri-shim -> pause -> kubernetes -> cilium
                                                                     └-> kubeblocks（可选）
 ```
 
-`kubeblocks` 是独立的 package，从 `sealos-pro` 的 KubeBlocks 集群镜像迁移而来。
-它只安装 KubeBlocks 核心（operator、CRD、`kbcli`、addon chart 包和
+`kubeblocks` 是独立的 package，有两个版本：`v0.8.2` 从 `sealos-pro` 的 KubeBlocks
+集群镜像迁移而来，`v0.9.3` 基于 `dinoallo/kubeblocks` 的 `fix/v0.9.3` 分支构建。
+两者都只安装 KubeBlocks 核心（operator、CRD、`kbcli`、addon chart 包和
 `snapshot-controller` addon），依赖 `kubernetes` 和 `cilium`。不打包任何数据库
 addon 镜像（MySQL、PostgreSQL、MongoDB、Redis、csi-s3、PolarDB 等）；KubeBlocks 自行
 启用的内置 addon 只安装自定义资源，运行镜像需要以依赖 `kubeblocks` 的独立 package
 提供。内置镜像列表和 hook 说明见
-`packages/kubeblocks/v0.8.2/README.md`。
+`packages/kubeblocks/v0.8.2/README.md` 和 `packages/kubeblocks/v0.9.3/README.md`。
 
 Distribution manifest 通过 `packageRepo` 记录 package repository 地址。远程安装
 使用 distribution 选择的镜像；source 模式使用 package 自己的构建上下文。当前
