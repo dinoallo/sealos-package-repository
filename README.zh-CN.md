@@ -3,8 +3,9 @@
 [English](README.md)
 
 当前仓库只维护一个 distribution：`platform`，以及基于它构建的可选 package
-`kubeblocks`、`openebs` 和两者共用的 `snapshot-crds`，它们尚未被 distribution
-manifest 选中。其他 distribution 和 package 将在 Sealos distribution 流程稳定后再加入。
+`kubeblocks`、`openebs`、`higress` 和 `kubeblocks`、`openebs` 共用的 `snapshot-crds`，
+它们尚未被 distribution manifest 选中。其他 distribution 和 package 将在 Sealos
+distribution 流程稳定后再加入。
 
 ## 仓库结构
 
@@ -37,6 +38,9 @@ sealos-package-repository/
     ├── kubernetes/
     │   ├── v1.28.15.yaml
     │   └── v1.28.15/             # 构建上下文
+    ├── higress/
+    │   ├── v2.1.3.yaml
+    │   └── v2.1.3/               # 构建上下文（尚未加入 platform）
     ├── registry/
     │   ├── v1.yaml
     │   └── v1/                   # 构建上下文
@@ -45,9 +49,10 @@ sealos-package-repository/
         └── v6.2.2/               # 构建上下文（尚未加入 platform）
 ```
 
-`platform@v0.1.0` 清单选择上述精确的 package 引用，并为每个 package
-指定远程镜像。Package manifest 只包含 package 元数据和依赖约束。构建上下文
-与 package metadata 放在一起，包含 `Kubefile` 和生命周期脚本。
+`platform@v0.1.0` 清单选择六个基础架构 package 的精确引用，并为每个 package
+指定远程镜像；`higress@v2.1.3` 是依赖 `kubernetes` slot 的附加 package，目前
+尚未被任何 distribution 选中。Package manifest 只包含 package 元数据和依赖
+约束。构建上下文与 package metadata 放在一起，包含 `Kubefile` 和生命周期脚本。
 
 依赖图决定安装顺序：
 
@@ -106,10 +111,10 @@ Platform 的六个构建上下文包含 package 初始化和清理 hook。使用
 
 ## 内置镜像
 
-`pause`、`kubernetes` 和 `cilium` 三个 package 把工作负载镜像以 registry 数据的
-形式（`/registry/docker`，构建时通过 `crane` 推入临时 registry）直接打进 package
-镜像。各自的 `package-init.sh` 会在镜像被使用之前把这份数据复制到集群内 registry
-的数据目录（`registryData`，默认 `/var/lib/registry`）：
+`pause`、`kubernetes`、`cilium` 和 `higress` 四个 package 把工作负载镜像以
+registry 数据的形式（`/registry/docker`，构建时通过 `crane` 推入临时 registry）
+直接打进 package 镜像。各自的 `package-init.sh` 会在镜像被使用之前把这份数据
+复制到集群内 registry 的数据目录（`registryData`，默认 `/var/lib/registry`）：
 
 - `pause` 提供 kubelet sandbox 镜像 `pause:3.9`。
 - `kubernetes` 提供该版本 `kubeadm config images list` 列出的全部镜像（sandbox 镜像
@@ -118,6 +123,12 @@ Platform 的六个构建上下文包含 package 初始化和清理 hook。使用
 - `cilium` 提供 agent、`operator-generic` 和 `cilium-envoy` 三个镜像，并通过
   `image.override`、`operator.image.override`、`envoy.image.override` 让 chart 直接
   引用它们；内置引用列表由构建生成到 `payload/cilium/images.env`。
+- `higress` 把 gateway、pilot、controller 三个镜像放在 `higress/` 仓库下，并通过
+  `gateway.hub`、`controller.hub`、`pilot.hub` 让 chart 直接引用它们；同时内置
+  Sealos Cloud `higress-config` ConfigMap 引用的四个 wasm 插件镜像
+  （`plugins/basic-auth:2.0.0`、`plugins/request-block:1.0.0`、
+  `zijiren/csp-frame-ancestors:1.0.1`、`zijiren/cluster-key-rate-limit:1.0.0`）；
+  内置引用列表由构建生成到 `payload/higress/images.env`。
 
 `kubeblocks` 和 `openebs` 使用同样的灌入步骤，但 registry 数据放在
 `opt/sealos/payload/registry` 而不是 `/registry`，避免 sealos 再把这份数据同步一份
@@ -126,12 +137,41 @@ Platform 的六个构建上下文包含 package 初始化和清理 hook。使用
 
 清理 hook 不会删除已灌入共享 registry 的镜像，因为其他 package 或重装可能仍依赖它们。
 
+## Higress Package
+
+`higress@v2.1.3` 把上游 Higress 2.1.3 Helm chart 与 Sealos Pro 的网关配置打包在一起：
+
+- `build.sh` 从 Higress chart 仓库下载 `higress-2.1.3.tgz`，校验 SHA-256 后应用
+  `overlays/` 中的覆盖文件（`higress-console.enabled` condition、`higress-core`
+  的 mesh ConfigMap、EnvoyFilter 与静态 `higress-https` 模板，以及 console ingress
+  调整）。构建时会用 package values 渲染一次 chart，模板或 overlay 损坏会导致
+  构建失败。
+- `/etc/higress/higress-values.yaml` 保存 package 默认 values。首次安装时
+  `package-init.sh` 会把它复制到
+  `/root/.sealos/cloud/values/default/higress/higress-values.yaml`，之后始终把该
+  文件传给 Helm，因此用户的修改会在重装后保留。可以通过 `HELM_OPTS` 追加 Helm
+  参数。
+- 网关以 host-network DaemonSet 运行在 Sealos 的 HTTP/HTTPS 端口上。
+  `package-init.sh` 依次从 `SEALOS_CLOUD_DOMAIN`、`SEALOS_HTTP_PORT`、
+  `SEALOS_HTTPS_PORT`、`SEALOS_DISABLE_HTTPS`、`SEALOS_CERT_MODE` 环境变量，
+  `/root/.sealos/cloud/values/global.yaml` 中的 `global.http` / `global.cert`
+  （通过内置的 `yq` 读取）以及 `sealos-system/sealos-config` ConfigMap 解析 cloud
+  domain、端口、`disableHttps` 和证书模式；offline 证书模式会选择
+  `https-offline.yaml` overlay。
+- Helm 安装前，它会根据 `/etc/image-cri-shim.yaml` 中的凭据在 `higress-system`
+  创建 `higress-registry-secret` docker-registry secret；release 就绪后创建带内置
+  wasm 插件镜像引用的 `sealos-system/higress-config` ConfigMap 供 Sealos Cloud
+  使用。
+- `package-clean.sh` 卸载 release，删除 secret、ConfigMap 和 `higress-system`
+  namespace，并保留已灌入的镜像。
+
 ## GitHub Package Workflow
 
-每个 platform package 都有一个 GitHub Actions workflow。当向 `master` 推送了
-package 构建上下文的变更，或手动触发 workflow 时，它会分别为 `amd64` 和
-`arm64` 构建 package，推送各架构镜像，并发布 distribution manifest 选中的
-多架构镜像。
+每个 package 都有一个 GitHub Actions workflow。当向 `master` 推送了 package
+构建上下文的变更，或手动触发 workflow 时，它会分别为 `amd64` 和 `arm64`
+构建 package，推送各架构镜像，并发布多架构镜像（基础架构 package 使用
+distribution manifest 中记录的镜像，`higress` 等附加 package 使用各自 workflow
+中记录的镜像）。
 
 Workflow 发布的镜像地址为：
 

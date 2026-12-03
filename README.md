@@ -3,10 +3,10 @@
 [简体中文](README.zh-CN.md)
 
 This repository currently maintains one distribution: `platform`, plus the
-optional `kubeblocks` and `openebs` packages that build on it and the
-`snapshot-crds` package they share; none of them is selected by the
-distribution manifest yet. Other distributions and packages will be added
-after the Sealos distribution workflow is stable.
+optional `kubeblocks`, `openebs` and `higress` packages that build on it and
+the `snapshot-crds` package that `kubeblocks` and `openebs` share; none of
+them is selected by the distribution manifest yet. Other distributions and
+packages will be added after the Sealos distribution workflow is stable.
 
 ## Repository Layout
 
@@ -39,6 +39,9 @@ sealos-package-repository/
     ├── kubernetes/
     │   ├── v1.28.15.yaml
     │   └── v1.28.15/             # build context
+    ├── higress/
+    │   ├── v2.1.3.yaml
+    │   └── v2.1.3/               # build context (not in platform yet)
     ├── registry/
     │   ├── v1.yaml
     │   └── v1/                   # build context
@@ -47,10 +50,12 @@ sealos-package-repository/
         └── v6.2.2/               # build context (not in platform yet)
 ```
 
-The `platform@v0.1.0` manifest selects these exact package references and
-assigns their remote images. Package manifests contain only package metadata
-and dependency constraints. Build contexts remain next to their package
-metadata and contain the `Kubefile` and lifecycle assets.
+The `platform@v0.1.0` manifest selects the six infrastructure packages and
+assigns their remote images; `higress@v2.1.3` is an add-on package that depends
+on the `kubernetes` slot and is not selected by a distribution yet. Package
+manifests contain only package metadata and dependency constraints. Build
+contexts remain next to their package metadata and contain the `Kubefile` and
+lifecycle assets.
 
 The installation order is determined by the dependency graph:
 
@@ -116,11 +121,11 @@ mode; local builds alone do not publish images to GHCR.
 
 ## Bundled Images
 
-The `pause`, `kubernetes` and `cilium` packages ship their workload images
-inside the package image as registry data under `/registry/docker` (built
-with `crane` into a temporary registry). Their `package-init.sh` copies that
-tree into the in-cluster registry data directory (`registryData`, default
-`/var/lib/registry`) before the images are needed:
+The `pause`, `kubernetes`, `cilium` and `higress` packages ship their
+workload images inside the package image as registry data under
+`/registry/docker` (built with `crane` into a temporary registry). Their
+`package-init.sh` copies that tree into the in-cluster registry data directory
+(`registryData`, default `/var/lib/registry`) before the images are needed:
 
 - `pause` seeds `pause:3.9`, the kubelet sandbox image.
 - `kubernetes` seeds every image reported by
@@ -131,6 +136,13 @@ tree into the in-cluster registry data directory (`registryData`, default
   points the chart at them with `image.override`, `operator.image.override`
   and `envoy.image.override`; the bundled references are generated into
   `payload/cilium/images.env` at build time.
+- `higress` seeds the gateway, pilot and controller images under `higress/`
+  and points the chart at them through `gateway.hub`, `controller.hub` and
+  `pilot.hub`. It also seeds the four wasm plugin images referenced by the
+  Sealos Cloud `higress-config` ConfigMap (`plugins/basic-auth:2.0.0`,
+  `plugins/request-block:1.0.0`, `zijiren/csp-frame-ancestors:1.0.1` and
+  `zijiren/cluster-key-rate-limit:1.0.0`); the bundled references are
+  generated into `payload/higress/images.env` at build time.
 
 `kubeblocks` and `openebs` follow the same seeding step but keep their registry
 payload under `opt/sealos/payload/registry` rather than `/registry`, so sealos
@@ -142,12 +154,44 @@ Docker Hub official images under `library/`).
 Cleanup hooks leave the seeded images in the shared registry because other
 packages or a reinstall may depend on them.
 
+## Higress Package
+
+`higress@v2.1.3` packages the upstream Higress 2.1.3 Helm chart together with
+the Sealos Pro gateway configuration:
+
+- `build.sh` downloads `higress-2.1.3.tgz` from the Higress chart repository,
+  verifies its SHA-256 and applies the overlays in `overlays/` (the
+  `higress-console.enabled` condition, the `higress-core` mesh ConfigMap,
+  EnvoyFilter and static `higress-https` templates, and the console ingress
+  tweak). The chart is rendered once during the build with the package values
+  so template or overlay breakage fails the build.
+- `/etc/higress/higress-values.yaml` holds the package defaults. On the first
+  install `package-init.sh` copies it to
+  `/root/.sealos/cloud/values/default/higress/higress-values.yaml` and always
+  passes that file to Helm, so user edits survive re-installs. Extra Helm
+  arguments can be supplied through `HELM_OPTS`.
+- The gateway runs as a host-network DaemonSet on the Sealos HTTP/HTTPS ports.
+  `package-init.sh` resolves the cloud domain, ports, `disableHttps` and the
+  certificate mode from `SEALOS_CLOUD_DOMAIN`, `SEALOS_HTTP_PORT`,
+  `SEALOS_HTTPS_PORT`, `SEALOS_DISABLE_HTTPS` and `SEALOS_CERT_MODE`, then from
+  `global.http` / `global.cert` in `/root/.sealos/cloud/values/global.yaml`
+  (read with the bundled `yq`) and finally from the `sealos-system/sealos-config`
+  ConfigMap. Offline certificate mode selects the `https-offline.yaml` overlay.
+- Before the Helm install it creates the `higress-registry-secret`
+  docker-registry secret in `higress-system` from the credentials in
+  `/etc/image-cri-shim.yaml`; once the release is ready it creates the
+  `sealos-system/higress-config` ConfigMap with the bundled wasm plugin image
+  references that Sealos Cloud consumes.
+- `package-clean.sh` uninstalls the release, deletes the secret, the
+  ConfigMap and the `higress-system` namespace, and keeps the seeded images.
+
 ## GitHub Package Workflows
 
-Each platform package has a GitHub Actions workflow. A push to `master` that
-changes a package build context, or a manual workflow dispatch, builds the
-package for `amd64` and `arm64`, pushes architecture-specific images, and
-publishes the multi-architecture image selected by the distribution manifest.
+Each package has a GitHub Actions workflow. A push to `master` that changes a
+package build context, or a manual workflow dispatch, builds the package for
+`amd64` and `arm64`, pushes architecture-specific images, and publishes the
+multi-architecture image selected by the distribution manifest (for add-on
+packages such as `higress`, the image recorded in the package's workflow).
 
 The workflows publish to:
 

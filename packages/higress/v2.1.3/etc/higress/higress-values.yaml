@@ -1,0 +1,80 @@
+global:
+  disableAlpnH2: false
+  enableGatewayAPI: false
+  enableIstioAPI: true
+  enableSRDS: true
+  enableStatus: false
+  hostRDSMergeSubset: false
+  ingressClass: nginx
+  onDemandRDS: false
+  enableRedis: false
+  priorityClassName: system-node-critical
+  proxy:
+    componentLogLevel: "misc:error,wasm:error"
+  logging:
+    level: "default:info"
+higress-console:
+  enabled: false
+  domain: higress-console.svc.cluster.local
+  replicaCount: 0
+  resources:
+    requests:
+      cpu: 50m
+      memory: 50Mi
+higress-core:
+  gateway:
+    hub: higress-registry.ap-southeast-7.cr.aliyuncs.com/higress
+    tag: ""
+    image: gateway
+    httpsPort: 443
+    hostNetwork: true
+    service:
+      type: NodePort
+    kind: DaemonSet
+    tolerations:
+      - operator: Exists
+    readinessTimeoutSeconds: 60
+    resources:
+      requests:
+        cpu: 50m
+        memory: 50Mi
+      limits:
+        memory: 4Gi
+  controller:
+    replicas: 1
+    autoscaling:
+      enabled: false
+    tolerations:
+      - effect: "NoExecute"
+        operator: "Exists"
+      - effect: "NoSchedule"
+        operator: "Exists"
+    resources:
+      requests:
+        cpu: 50m
+        memory: 50Mi
+  pilot:
+    hub: higress-registry.ap-southeast-7.cr.aliyuncs.com/higress
+    tag: ""
+    image: pilot
+    #    env:
+    #      PILOT_PUSH_THROTTLE: "1000"
+    #      PILOT_MAX_REQUESTS_PER_SECOND: "1000"
+    resources:
+      requests:
+        cpu: 50m
+        memory: 50Mi
+  downstream:
+    idleTimeout: 600
+    maxRequestHeadersKb: 8192
+    connectionBufferLimits: 65535
+    http2:
+      maxConcurrentStreams: 150
+      initialStreamWindowSize: 524288
+      initialConnectionWindowSize: 4194304
+    routeTimeout: 0
+
+  # Upstream config settings
+  upstream:
+    idleTimeout: 30
+    connectionBufferLimits: 2097152

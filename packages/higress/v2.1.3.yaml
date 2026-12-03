@@ -1,0 +1,5 @@
+name: higress
+version: v2.1.3
+dependsOn:
+  - slot: kubernetes
+    version: ">=v1.28 <v2"
