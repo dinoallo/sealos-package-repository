@@ -36,6 +36,14 @@ kubectl delete configmap higress-config --namespace "${system_namespace}" \
 kubectl delete namespace "${release_namespace}" --ignore-not-found \
   --wait=true --timeout=5m >/dev/null 2>&1 || true
 
+# The chart ships the Higress CRDs in its crds/ directory and marks them
+# helm.sh/resource-policy=keep, so Helm leaves them behind. They belong to this
+# package; with the custom objects gone, remove the definitions as well.
+for crd in $(kubectl --request-timeout=20s get crd --no-headers \
+  -o custom-columns=:metadata.name 2>/dev/null | grep -E '\.higress\.io$' || true); do
+  kubectl delete crd "${crd}" --wait=true --timeout=120s >/dev/null 2>&1 || true
+done
+
 # The bundled images stay in the shared registry: other packages or a reinstall
 # may still depend on them.
 echo "Higress 2.1.3 cleaned up; bundled images left in the shared registry"

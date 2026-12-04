@@ -183,7 +183,9 @@ the Sealos Pro gateway configuration:
   `sealos-system/higress-config` ConfigMap with the bundled wasm plugin image
   references that Sealos Cloud consumes.
 - `package-clean.sh` uninstalls the release, deletes the secret, the
-  ConfigMap and the `higress-system` namespace, and keeps the seeded images.
+  ConfigMap, the `higress-system` namespace and the Higress CRDs (which the
+  chart marks as keep, so Helm never removes them), and keeps the seeded
+  images.
 
 ## GitHub Package Workflows
 

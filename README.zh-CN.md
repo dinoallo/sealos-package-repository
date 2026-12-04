@@ -162,8 +162,9 @@ registry 数据的形式（`/registry/docker`，构建时通过 `crane` 推入�
   创建 `higress-registry-secret` docker-registry secret；release 就绪后创建带内置
   wasm 插件镜像引用的 `sealos-system/higress-config` ConfigMap 供 Sealos Cloud
   使用。
-- `package-clean.sh` 卸载 release，删除 secret、ConfigMap 和 `higress-system`
-  namespace，并保留已灌入的镜像。
+- `package-clean.sh` 卸载 release，删除 secret、ConfigMap、`higress-system`
+  namespace 以及 Higress 的 CRD（chart 把它们标记为 keep，Helm 卸载时不会删除），
+  并保留已灌入的镜像。
 
 ## GitHub Package Workflow
 
