@@ -34,9 +34,11 @@ that serves the same tags, pass
 
 ## What gets installed
 
-- KubeBlocks CRDs (`charts/kubeblocks/crds`, one file per CRD) and the CSI
-  snapshot CRDs (`charts/kubeblocks/crds/snapshot`), applied explicitly before
-  Helm because Helm only installs `crds/` on a fresh install.
+- KubeBlocks CRDs (`charts/kubeblocks/crds`, one file per CRD), applied
+  explicitly before Helm because Helm only installs `crds/` on a fresh
+  install. The CSI snapshot CRDs the chart also carries under
+  `crds/snapshot/` are not applied here: they come from the `snapshot-crds`
+  package this package depends on, which shares them with `openebs`.
 - The `kubeblocks` Helm release in `kb-system` with
   `values/kubeblocks-values.yaml` applied for tolerations and resources.
 - The built-in `snapshot-controller` addon, enabled by the chart and waited for.
@@ -74,8 +76,8 @@ in sync when the chart `appVersion` or `image.repository` values change.
 
 - The chart ships CRDs as one file per CRD under `crds/` (including the CSI
   snapshot CRDs in `crds/snapshot/`), so the hook iterates over the files
-  instead of applying a single `kubeblocks_crds.yaml` and a separate snapshot
-  manifest.
+  instead of applying a single `kubeblocks_crds.yaml`. Both versions now leave
+  the snapshot CRDs to the `snapshot-crds` package.
 - `kbcli` is downloaded from the upstream release in `build.sh` rather than
   copied from a prebuilt KubeBlocks image, because the fork does not publish
   such an image.
@@ -111,9 +113,10 @@ separate packages that `dependsOn` this one and bundle their images.
 - `package-clean.sh` uninstalls the release and the `kb-addon-*` releases
   without waiting (Helm would block on the kept resources until its timeout),
   waits for the operator pods to go away, strips the operator finalizers from
-  every custom resource, deletes the Addon objects, the KubeBlocks CRDs
-  (including the CSI snapshot CRDs) and finally the Helm-managed leftovers in
-  `kb-system`.
+  every custom resource, deletes the Addon objects, the KubeBlocks CRDs and
+  finally the Helm-managed leftovers in `kb-system`. The CSI snapshot CRDs
+  stay: they belong to the `snapshot-crds` package, whose cleanup hook the
+  reset runs afterwards.
   Persistent volumes of database clusters are left in place. Bundled images
   stay in the shared registry.
 

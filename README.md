@@ -3,9 +3,10 @@
 [简体中文](README.zh-CN.md)
 
 This repository currently maintains one distribution: `platform`, plus the
-optional `kubeblocks` and `openebs` packages that build on it but are not yet
-selected by the distribution manifest. Other distributions and packages will be
-added after the Sealos distribution workflow is stable.
+optional `kubeblocks` and `openebs` packages that build on it and the
+`snapshot-crds` package they share; none of them is selected by the
+distribution manifest yet. Other distributions and packages will be added
+after the Sealos distribution workflow is stable.
 
 ## Repository Layout
 
@@ -38,9 +39,12 @@ sealos-package-repository/
     ├── kubernetes/
     │   ├── v1.28.15.yaml
     │   └── v1.28.15/             # build context
-    └── registry/
-        ├── v1.yaml
-        └── v1/                   # build context
+    ├── registry/
+    │   ├── v1.yaml
+    │   └── v1/                   # build context
+    └── snapshot-crds/
+        ├── v6.2.2.yaml
+        └── v6.2.2/               # build context (not in platform yet)
 ```
 
 The `platform@v0.1.0` manifest selects these exact package references and
@@ -55,6 +59,8 @@ containerd -> registry -> image-cri-shim -> pause -> kubernetes -> cilium
                                                                     ├-> kubeblocks (optional)
                                                                     └-> openebs (optional)
 ```
+
+kubernetes -> snapshot-crds -> kubeblocks, openebs
 
 `kubeblocks` is a stand-alone package available in two versions: `v0.8.2`,
 built from the `sealos-pro` KubeBlocks cluster image, and `v0.9.3`, built from
@@ -72,6 +78,13 @@ installs the hostpath localpv provisioner by default, or the LVM local PV
 driver when `OPENEBS_LVM_VG_NAME` is set, plus `csi-driver-nfs` without a
 StorageClass, and bundles the images of both modes. See
 `packages/openebs/v3.10.0/README.md` for the configuration and hooks.
+
+`snapshot-crds` applies the CSI volume snapshot CRDs (`snapshot.storage.k8s.io`,
+external-snapshotter v6.2.2) that `kubeblocks` and `openebs` both depend on, so
+neither of them owns CRDs the other one still uses. The resolver only orders
+the packages a manifest selects, so a manifest that selects `kubeblocks` or
+`openebs` has to list `snapshot-crds` as well. See
+`packages/snapshot-crds/v6.2.2/README.md`.
 
 The package repository URL is recorded in the distribution manifest as
 `packageRepo`. Remote package installation uses the images selected by the

@@ -11,7 +11,6 @@ rootfs=$(CDPATH= cd -- "${package_dir}/../.." && pwd)
 chart_dir=${rootfs}/charts/kubeblocks
 kbcli_bin=${rootfs}/opt/kbcli
 crds_file=${chart_dir}/crds/kubeblocks_crds.yaml
-snapshot_crds_file=${rootfs}/manifests/crd-csi-snapshot.yaml
 values_file=${rootfs}/values/kubeblocks-values.yaml
 registry_domain=${registryDomain:-sealos.hub}
 registry_data=${registryData:-/var/lib/registry}
@@ -94,7 +93,6 @@ fi
 
 [ -f "${chart_dir}/Chart.yaml" ] || fail "KubeBlocks chart is missing from the package rootfs"
 [ -f "${crds_file}" ] || fail "KubeBlocks CRDs are missing from the package rootfs"
-[ -f "${snapshot_crds_file}" ] || fail "snapshot CRDs are missing from the package rootfs"
 [ -f "${values_file}" ] || fail "KubeBlocks values file is missing from the package rootfs"
 [ -x "${kbcli_bin}" ] || fail "kbcli is missing from the package rootfs"
 command -v helm >/dev/null 2>&1 || fail "helm is required (provided by the cilium package)"
@@ -102,8 +100,10 @@ command -v helm >/dev/null 2>&1 || fail "helm is required (provided by the ciliu
 install -m 0755 "${kbcli_bin}" /usr/bin/kbcli
 
 # Helm only installs CRDs from crds/ on a fresh install, so refresh them
-# explicitly and wait until the API server serves the new types. A cleanup that
-# just ran may still be terminating CRDs, so retry the apply for a while.
+# explicitly and wait until the API server serves the new types. The CSI
+# snapshot CRDs come from the snapshot-crds package this package depends on,
+# which has applied them already. A cleanup that just ran may still be
+# terminating CRDs, so retry the apply for a while.
 apply_crds() {
   local file=$1 attempt
   for attempt in 1 2 3 4 5 6; do
@@ -116,9 +116,7 @@ apply_crds() {
 }
 
 apply_crds "${crds_file}"
-apply_crds "${snapshot_crds_file}"
 kubectl wait --for=condition=Established --timeout=180s -f "${crds_file}"
-kubectl wait --for=condition=Established --timeout=180s -f "${snapshot_crds_file}"
 
 # Image references keep their upstream registries; image-cri-shim rewrites them
 # to sealos.hub:<port>, where the bundled copies are served from.

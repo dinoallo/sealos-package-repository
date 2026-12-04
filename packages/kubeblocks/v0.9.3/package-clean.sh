@@ -23,10 +23,11 @@ leader=$(kubectl --request-timeout=20s get nodes \
   --no-headers -o custom-columns=:metadata.name 2>/dev/null | sort | head -n 1 || true)
 [ -n "${leader}" ] && [ "${leader}" = "$(hostname | tr 'A-Z' 'a-z')" ] || exit 0
 
-# KubeBlocks CRDs plus the CSI snapshot CRDs applied by package-init.sh.
+# KubeBlocks CRDs. The CSI snapshot CRDs belong to the snapshot-crds package,
+# whose cleanup hook the reset runs after this one.
 crd_names() {
   kubectl --request-timeout=20s get crd --no-headers -o custom-columns=:metadata.name 2>/dev/null \
-    | grep -E '\.kubeblocks\.io$|^volumesnapshot(classes|contents|s)\.snapshot\.storage\.k8s\.io$' || true
+    | grep -E '\.kubeblocks\.io$' || true
 }
 
 # Both plural and group are needed: storageproviders exists in two groups.

@@ -7,8 +7,9 @@ the KubeBlocks core: none of the database addon images are bundled.
 
 ## What gets installed
 
-- KubeBlocks CRDs (`charts/kubeblocks/crds`) and the CSI snapshot CRDs
-  (`manifests/crd-csi-snapshot.yaml`).
+- KubeBlocks CRDs (`charts/kubeblocks/crds`). The CSI snapshot CRDs the
+  `snapshot-controller` addon needs come from the `snapshot-crds` package this
+  package depends on.
 - The `kubeblocks` Helm release in `kb-system` (chart 0.8.2 from
   `docker.io/labring/kubeblocks:v0.8.2`, operator images from the
   `ghcr.io/labring/*:polardb-pg-ha-0.8.4` fork), with `values/kubeblocks-values.yaml`
@@ -63,5 +64,6 @@ enable` step is needed unless an addon is disabled on purpose.
   the first control-plane node by name applies CRDs and Helm, and waits for the
   `snapshot-controller` addon. Other hosts exit immediately.
 - `package-clean.sh` uninstalls the release and the addon releases, then deletes
-  the KubeBlocks CRDs with all custom resources. Persistent volumes of database
+  the KubeBlocks CRDs with all custom resources. The CSI snapshot CRDs stay;
+  they belong to the `snapshot-crds` package. Persistent volumes of database
   clusters are left in place. Bundled images stay in the shared registry.

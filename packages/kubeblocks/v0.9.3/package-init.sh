@@ -102,13 +102,15 @@ install -m 0755 "${kbcli_bin}" /usr/bin/kbcli
 
 # Helm only installs CRDs from crds/ on a fresh install, so refresh them
 # explicitly and wait until the API server serves the new types. The chart
-# ships one file per CRD (plus the CSI snapshot CRDs under crds/snapshot). A
-# cleanup that just ran may still be terminating CRDs, so retry the apply for
-# a while.
+# ships one file per CRD. The CSI snapshot CRDs under crds/snapshot are left
+# to the snapshot-crds package this package depends on, which has applied them
+# already; two installers managing the same CRDs is what that dependency
+# removes. A cleanup that just ran may still be terminating CRDs, so retry
+# the apply for a while.
 crd_files=()
 while IFS= read -r file; do
   crd_files+=("${file}")
-done < <(find "${crds_dir}" -type f -name '*.yaml' | sort)
+done < <(find "${crds_dir}" -type f -name '*.yaml' -not -path "${crds_dir}/snapshot/*" | sort)
 [ "${#crd_files[@]}" -gt 0 ] || fail "no CRD files found under ${crds_dir}"
 
 apply_crds() {

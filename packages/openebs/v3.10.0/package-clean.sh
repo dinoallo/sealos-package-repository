@@ -56,15 +56,8 @@ done
 # with the release). The NDM CRDs come from the chart's crds/ directory, which
 # Helm never deletes; nothing uses them in this package. The LVM CRDs are
 # left alone: the LVMVolume objects of the PVs that stay are still recorded
-# in them. The namespace is kept as well.
+# in them. The CSI snapshot CRDs belong to the snapshot-crds package and are
+# not touched. The namespace is kept as well.
 kubectl delete storageclass --selector openebs.sealos.io/package=openebs --wait=false >/dev/null 2>&1 || true
 kubectl delete crd blockdevices.openebs.io blockdeviceclaims.openebs.io --wait=false >/dev/null 2>&1 || true
-# CSI snapshot CRDs created by package-init.sh; the ones KubeBlocks provides
-# carry no package annotation and stay.
-for crd in volumesnapshots volumesnapshotclasses volumesnapshotcontents; do
-  crd="${crd}.snapshot.storage.k8s.io"
-  if [ "$(kubectl get "crd/${crd}" -o jsonpath='{.metadata.annotations.openebs\.sealos\.io/package}' 2>/dev/null)" = "openebs" ]; then
-    kubectl delete "crd/${crd}" --wait=false >/dev/null 2>&1 || true
-  fi
-done
 # Bundled images stay in the shared registry for other packages or a reinstall.

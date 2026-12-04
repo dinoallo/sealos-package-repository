@@ -77,10 +77,10 @@ lvm-localpv:
   enabled: false
   storageCapacity: true
   crd:
-    # The package installs the CSI snapshot CRDs itself (manifests/) whenever
-    # LVM storage or nfs-csi needs them, so the release never owns them: the
-    # same CRDs are shared with KubeBlocks, and Helm refuses to upgrade over
-    # CRDs another component created without ownership metadata.
+    # The CSI snapshot CRDs come from the snapshot-crds package this package
+    # depends on, so the release never owns them: the same CRDs are shared
+    # with KubeBlocks, and Helm refuses to upgrade over CRDs another component
+    # created without ownership metadata.
     volumeSnapshot: false
   lvmNode:
     kubeletDir: /var/lib/kubelet/

@@ -2,9 +2,9 @@
 
 [English](README.md)
 
-当前仓库只维护一个 distribution：`platform`，以及两个基于它构建、但尚未被
-distribution manifest 选中的可选 package `kubeblocks` 和 `openebs`。其他
-distribution 和 package 将在 Sealos distribution 流程稳定后再加入。
+当前仓库只维护一个 distribution：`platform`，以及基于它构建的可选 package
+`kubeblocks`、`openebs` 和两者共用的 `snapshot-crds`，它们尚未被 distribution
+manifest 选中。其他 distribution 和 package 将在 Sealos distribution 流程稳定后再加入。
 
 ## 仓库结构
 
@@ -37,9 +37,12 @@ sealos-package-repository/
     ├── kubernetes/
     │   ├── v1.28.15.yaml
     │   └── v1.28.15/             # 构建上下文
-    └── registry/
-        ├── v1.yaml
-        └── v1/                   # 构建上下文
+    ├── registry/
+    │   ├── v1.yaml
+    │   └── v1/                   # 构建上下文
+    └── snapshot-crds/
+        ├── v6.2.2.yaml
+        └── v6.2.2/               # 构建上下文（尚未加入 platform）
 ```
 
 `platform@v0.1.0` 清单选择上述精确的 package 引用，并为每个 package
@@ -52,6 +55,8 @@ sealos-package-repository/
 containerd -> registry -> image-cri-shim -> pause -> kubernetes -> cilium
                                                                     ├-> kubeblocks（可选）
                                                                     └-> openebs（可选）
+
+kubernetes -> snapshot-crds -> kubeblocks、openebs
 ```
 
 `kubeblocks` 是独立的 package，有两个版本：`v0.8.2` 从 `sealos-pro` 的 KubeBlocks
@@ -67,6 +72,12 @@ addon 镜像（MySQL、PostgreSQL、MongoDB、Redis、csi-s3、PolarDB 等）；
 默认安装 hostpath localpv provisioner，设置 `OPENEBS_LVM_VG_NAME` 后安装 LVM
 local PV 驱动，同时安装不带 StorageClass 的 `csi-driver-nfs`，并打包两种模式
 所需的镜像。配置和 hook 说明见 `packages/openebs/v3.10.0/README.md`。
+
+`snapshot-crds` 安装 `kubeblocks` 和 `openebs` 都依赖的 CSI volume snapshot CRD
+（`snapshot.storage.k8s.io`，external-snapshotter v6.2.2），这样两个包都不会去删
+对方还在用的 CRD。解析器只对 manifest 选中的 package 排序，所以选中 `kubeblocks`
+或 `openebs` 的 manifest 必须同时列出 `snapshot-crds`。说明见
+`packages/snapshot-crds/v6.2.2/README.md`。
 
 Distribution manifest 通过 `packageRepo` 记录 package repository 地址。远程安装
 使用 distribution 选择的镜像；source 模式使用 package 自己的构建上下文。当前

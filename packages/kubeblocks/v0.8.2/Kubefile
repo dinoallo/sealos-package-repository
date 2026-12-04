@@ -28,7 +28,6 @@ ENV registryDomain=sealos.hub \
 COPY --from=builder /payload /
 COPY --from=kubeblocks /charts/kubeblocks /charts/kubeblocks
 COPY --from=kubeblocks /opt/kbcli /opt/kbcli
-COPY manifests manifests
 COPY values values
 COPY LICENSE.md LICENSE.md
 COPY package-init.sh /opt/sealos/package-init.sh

@@ -30,7 +30,6 @@ COPY --from=builder /payload /
 # The bundle is curated in images.txt instead.
 COPY helm /charts
 COPY values values
-COPY manifests manifests
 COPY LICENSE.md LICENSE.md
 COPY package-init.sh /opt/sealos/package-init.sh
 COPY package-clean.sh /opt/sealos/package-clean.sh

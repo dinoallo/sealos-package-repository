@@ -5,3 +5,5 @@ dependsOn:
     version: ">=v1.28 <v2"
   - slot: cilium
     version: ">=v1.17 <v2"
+  - slot: snapshot-crds
+    version: ">=v6.2 <v7"

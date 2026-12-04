@@ -19,10 +19,9 @@ set -euo pipefail
 #   OPENEBS_NFS_CSI              Set to "false" to skip the csi-driver-nfs release.
 #   HELM_OPTS                    Extra arguments appended to both Helm commands.
 #
-# The CSI snapshot CRDs are shared with other components (KubeBlocks installs
-# them too). They are created from manifests/ only when missing and marked as
-# package-created, never owned by a Helm release, so install order does not
-# matter and the clean hook removes only the ones created here.
+# The CSI snapshot CRDs come from the snapshot-crds package this package
+# depends on (KubeBlocks uses the same CRDs). No chart or hook here manages
+# them; the hook only verifies they are established before running Helm.
 
 package_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 rootfs=$(CDPATH= cd -- "${package_dir}/../.." && pwd)
@@ -30,7 +29,6 @@ chart_dir=${rootfs}/charts/openebs
 nfs_chart_dir=${rootfs}/charts/csi-driver-nfs
 values_file=${rootfs}/values/openebs-values.yaml
 nfs_values_file=${rootfs}/values/csi-driver-nfs-values.yaml
-snapshot_crds_file=${rootfs}/manifests/crd-csi-snapshot.yaml
 registry_domain=${registryDomain:-sealos.hub}
 registry_data=${registryData:-/var/lib/registry}
 namespace=${OPENEBS_NAMESPACE:-openebs}
@@ -141,18 +139,6 @@ ensure_lvm_crds() {
   kubectl wait --for=condition=Established --timeout=180s --filename "${crd_dir}/"
 }
 
-ensure_snapshot_crds() {
-  [ -f "${snapshot_crds_file}" ] || fail "CSI snapshot CRDs are missing from the package rootfs"
-  if kubectl get crd volumesnapshots.snapshot.storage.k8s.io >/dev/null 2>&1; then
-    return 0
-  fi
-  kubectl create --filename "${snapshot_crds_file}" >/dev/null
-  kubectl annotate crd volumesnapshots.snapshot.storage.k8s.io \
-    volumesnapshotclasses.snapshot.storage.k8s.io volumesnapshotcontents.snapshot.storage.k8s.io \
-    "${sc_label}=openebs" >/dev/null
-  kubectl wait --for=condition=Established --timeout=180s --filename "${snapshot_crds_file}"
-}
-
 apply_lvm_class() {
   local name=$1 vg_name=$2 is_default=$3
   {
@@ -254,13 +240,19 @@ else
   )
 fi
 
-# Both the LVM controller and nfs-csi run a csi-snapshotter sidecar, which
-# needs the snapshot CRDs; the charts are configured not to manage them.
 if [ -n "${lvm_vg_name}" ]; then
   ensure_lvm_crds
 fi
+
+# Both the LVM controller and nfs-csi run a csi-snapshotter sidecar, which
+# cannot start without the snapshot CRDs; the charts are configured not to
+# manage them, the snapshot-crds package provides them.
 if [ -n "${lvm_vg_name}" ] || [ "${nfs_csi}" = "true" ]; then
-  ensure_snapshot_crds
+  kubectl get crd volumesnapshots.snapshot.storage.k8s.io \
+    volumesnapshotclasses.snapshot.storage.k8s.io volumesnapshotcontents.snapshot.storage.k8s.io >/dev/null 2>&1 \
+    || fail "CSI snapshot CRDs are missing; install the snapshot-crds package first"
+  kubectl wait --for=condition=Established --timeout=180s crd volumesnapshots.snapshot.storage.k8s.io \
+    volumesnapshotclasses.snapshot.storage.k8s.io volumesnapshotcontents.snapshot.storage.k8s.io >/dev/null
 fi
 
 helm upgrade --install openebs "${chart_dir}" \

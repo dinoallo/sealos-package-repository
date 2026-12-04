@@ -80,20 +80,19 @@ default-enabled engines (NDM, cstor, jiva, ...) that the package never deploys.
   `crds/` directory of the `lvm-localpv` subchart (install-only, like the
   cluster image's copy into the umbrella chart's `crds/` directory), so the
   copy is not needed.
-- The CSI snapshot CRDs are never owned by a Helm release. Both the LVM
-  controller and `nfs-csi` run a `csi-snapshotter` sidecar that needs them, but
-  the same CRDs are shared with KubeBlocks, and Helm refuses to upgrade over
-  CRDs another component created. `lvm-localpv.crd.volumeSnapshot` is
-  therefore set to `false` in `values/openebs-values.yaml` and
-  `package-init.sh` creates them from `manifests/crd-csi-snapshot.yaml` (the
-  copies of the `csi-driver-nfs` chart) only when missing, marked with the
-  annotation `openebs.sealos.io/package=openebs`. The install order relative
-  to KubeBlocks does not matter in either direction.
-- `package-clean.sh` removes both releases, the StorageClasses the hook created
-  and the snapshot CRDs it created itself (the annotated ones). Persistent
-  volumes, the data on the nodes, the LVM volumes and the install-only LVM
-  CRDs that record them are left in place, as is the namespace, so a reinstall
-  adopts the existing volumes.
+- The CSI snapshot CRDs are neither owned by a Helm release nor created
+  here. Both the LVM controller and `nfs-csi` run a `csi-snapshotter` sidecar
+  that needs them, and KubeBlocks needs the same CRDs, so they come from the
+  `snapshot-crds` package this package depends on. `lvm-localpv.crd.volumeSnapshot`
+  is set to `false` in `values/openebs-values.yaml` so the chart does not
+  render them either; `package-init.sh` only verifies that they are
+  established before running Helm.
+- `package-clean.sh` removes both releases and the StorageClasses the hook
+  created. Persistent volumes, the data on the nodes, the LVM volumes and the
+  install-only LVM CRDs that record them are left in place, as is the
+  namespace, so a reinstall adopts the existing volumes. The snapshot CRDs
+  stay too; a distribution reset removes them together with the
+  `snapshot-crds` package.
 
 ## Hooks
 
@@ -105,8 +104,8 @@ default-enabled engines (NDM, cstor, jiva, ...) that the package never deploys.
 - `package-clean.sh` uninstalls `nfs-csi` and `openebs` without waiting, strips
   the finalizers of the LVM custom resources that are already being deleted
   (the operator that would remove them is gone), deletes the labelled
-  StorageClasses, the unused NDM CRDs and the annotated snapshot CRDs.
-  Bundled images stay in the shared registry.
+  StorageClasses and the unused NDM CRDs. Bundled images stay in the shared
+  registry.
 
 ## Host ports of the nfs-csi liveness probes
 
