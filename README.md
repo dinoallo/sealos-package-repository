@@ -3,9 +3,9 @@
 [简体中文](README.zh-CN.md)
 
 This repository currently maintains one distribution: `platform`, plus the
-optional `kubeblocks` package that builds on it but is not yet selected by the
-distribution manifest. Other distributions and packages will be added after
-the Sealos distribution workflow is stable.
+optional `kubeblocks` and `openebs` packages that build on it but are not yet
+selected by the distribution manifest. Other distributions and packages will be
+added after the Sealos distribution workflow is stable.
 
 ## Repository Layout
 
@@ -29,6 +29,9 @@ sealos-package-repository/
     │   ├── v0.8.2/               # build context (not in platform yet)
     │   ├── v0.9.3.yaml
     │   └── v0.9.3/               # build context (not in platform yet)
+    ├── openebs/
+    │   ├── v3.10.0.yaml
+    │   └── v3.10.0/              # build context (not in platform yet)
     ├── pause/
     │   ├── v3.9.yaml
     │   └── v3.9/                 # build context
@@ -49,7 +52,8 @@ The installation order is determined by the dependency graph:
 
 ```text
 containerd -> registry -> image-cri-shim -> pause -> kubernetes -> cilium
-                                                                    └-> kubeblocks (optional)
+                                                                    ├-> kubeblocks (optional)
+                                                                    └-> openebs (optional)
 ```
 
 `kubeblocks` is a stand-alone package available in two versions: `v0.8.2`,
@@ -62,6 +66,12 @@ the database addon images (MySQL, PostgreSQL, MongoDB, Redis, csi-s3, PolarDB,
 install custom resources, so provide their runtime images as separate packages
 that depend on `kubeblocks`. See `packages/kubeblocks/v0.8.2/README.md` and
 `packages/kubeblocks/v0.9.3/README.md` for the bundled image lists and hooks.
+
+`openebs` is the `sealos-pro` OpenEBS 3.10.0 cluster image as a package. It
+installs the hostpath localpv provisioner by default, or the LVM local PV
+driver when `OPENEBS_LVM_VG_NAME` is set, plus `csi-driver-nfs` without a
+StorageClass, and bundles the images of both modes. See
+`packages/openebs/v3.10.0/README.md` for the configuration and hooks.
 
 The package repository URL is recorded in the distribution manifest as
 `packageRepo`. Remote package installation uses the images selected by the
@@ -109,11 +119,11 @@ tree into the in-cluster registry data directory (`registryData`, default
   and `envoy.image.override`; the bundled references are generated into
   `payload/cilium/images.env` at build time.
 
-`kubeblocks` follows the same seeding step but keeps its registry payload under
-`opt/sealos/payload/registry` rather than `/registry`, so sealos does not mirror
-the bundle into the cluster rootfs a second time. The image list lives in
-`images.txt` and the repository names match what `image-cri-shim` asks for
-after rewriting the chart's `ghcr.io`/`docker.io` references (domain dropped,
+`kubeblocks` and `openebs` follow the same seeding step but keep their registry
+payload under `opt/sealos/payload/registry` rather than `/registry`, so sealos
+does not mirror the bundle into the cluster rootfs a second time. The image
+list lives in `images.txt` and the repository names match what `image-cri-shim`
+asks for after rewriting the chart's registry references (domain dropped,
 Docker Hub official images under `library/`).
 
 Cleanup hooks leave the seeded images in the shared registry because other

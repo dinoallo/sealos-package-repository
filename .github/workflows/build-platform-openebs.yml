@@ -1,0 +1,28 @@
+name: Build platform package (openebs)
+
+on:
+  push:
+    branches:
+      - master
+    paths:
+      - packages/openebs/**
+      - .github/workflows/build-platform-openebs.yml
+      - .github/workflows/build-platform-package.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: build-platform-openebs-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    uses: ./.github/workflows/build-platform-package.yml
+    with:
+      package: openebs
+      version: v3.10.0
+      context: packages/openebs/v3.10.0
+      image: ghcr.io/${{ github.repository_owner }}/sealos-platform/openebs:v3.10.0

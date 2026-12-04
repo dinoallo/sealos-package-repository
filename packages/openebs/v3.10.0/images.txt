@@ -1,0 +1,22 @@
+# Bundled images: <source reference> <repository served by the in-cluster registry>.
+#
+# The target is the repository image-cri-shim derives when it rewrites the
+# source reference to sealos.hub:<port>: the registry domain is dropped and
+# Docker Hub official images live under library/. The list covers both storage
+# modes package-init.sh can deploy (hostpath localpv and LVM localpv) and the
+# csi-driver-nfs release; images of the engines the package never enables
+# (cstor, jiva, zfs, nfs-provisioner, NDM) are intentionally not bundled.
+docker.io/openebs/provisioner-localpv:3.5.0 openebs/provisioner-localpv:3.5.0
+docker.io/openebs/linux-utils:3.5.0 openebs/linux-utils:3.5.0
+docker.io/openebs/lvm-driver:1.4.0 openebs/lvm-driver:1.4.0
+registry.k8s.io/sig-storage/csi-node-driver-registrar:v2.8.0 sig-storage/csi-node-driver-registrar:v2.8.0
+registry.k8s.io/sig-storage/csi-provisioner:v3.5.0 sig-storage/csi-provisioner:v3.5.0
+registry.k8s.io/sig-storage/csi-resizer:v1.8.0 sig-storage/csi-resizer:v1.8.0
+registry.k8s.io/sig-storage/csi-snapshotter:v6.2.2 sig-storage/csi-snapshotter:v6.2.2
+registry.k8s.io/sig-storage/snapshot-controller:v6.2.2 sig-storage/snapshot-controller:v6.2.2
+registry.k8s.io/sig-storage/nfsplugin:v4.12.1 sig-storage/nfsplugin:v4.12.1
+registry.k8s.io/sig-storage/livenessprobe:v2.17.0 sig-storage/livenessprobe:v2.17.0
+registry.k8s.io/sig-storage/csi-node-driver-registrar:v2.15.0 sig-storage/csi-node-driver-registrar:v2.15.0
+registry.k8s.io/sig-storage/csi-provisioner:v5.3.0 sig-storage/csi-provisioner:v5.3.0
+registry.k8s.io/sig-storage/csi-resizer:v1.14.0 sig-storage/csi-resizer:v1.14.0
+registry.k8s.io/sig-storage/csi-snapshotter:v8.3.0 sig-storage/csi-snapshotter:v8.3.0

@@ -1,0 +1,7 @@
+name: openebs
+version: v3.10.0
+dependsOn:
+  - slot: kubernetes
+    version: ">=v1.28 <v2"
+  - slot: cilium
+    version: ">=v1.17 <v2"

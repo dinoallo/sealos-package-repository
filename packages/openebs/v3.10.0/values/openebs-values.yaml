@@ -1,0 +1,134 @@
+defaultStorageConfig:
+  enabled: "true"
+apiserver:
+  enabled: true
+  replicas: 1
+  sparse:
+    enabled: "false"
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+  healthCheck:
+    initialDelaySeconds: 30
+    periodSeconds: 60
+  ## apiserver resource requests and limits
+  ## Reference: http://kubernetes.io/docs/user-guide/compute-resources/
+  resources: {}
+    # limits:
+    #   cpu: 1000m
+    #   memory: 2Gi
+    # requests:
+    #   cpu: 500m
+  #   memory: 1Gi
+provisioner:
+  enabled: true
+  replicas: 1
+  patchJivaNodeAffinity: enabled
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+  healthCheck:
+    initialDelaySeconds: 30
+    periodSeconds: 60
+  ## provisioner resource requests and limits
+  ## Reference: http://kubernetes.io/docs/user-guide/compute-resources/
+  resources: {}
+    # limits:
+    #   cpu: 1000m
+    #   memory: 2Gi
+    # requests:
+    #   cpu: 500m
+  #   memory: 1Gi
+
+localprovisioner:
+  enabled: false
+  replicas: 1
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+  resources: {}
+  deviceClass:
+    enabled: false
+  hostpathClass:
+    reclaimPolicy: Delete
+    nodeAffinityLabels: []
+    # Prerequisite: XFS Quota requires an XFS filesystem mounted with
+    # the 'pquota' or 'prjquota' mount option.
+    xfsQuota:
+      # If true, enables XFS project quota
+      enabled: false
+      # Detailed configuration options for XFS project quota.
+      # If XFS Quota is enabled with the default values, the usage limit
+      # is set at the storage capacity specified in the PVC.
+      softLimitGrace: "0%"
+      hardLimitGrace: "0%"
+    # Prerequisite: EXT4 Quota requires an EXT4 filesystem mounted with
+    # the 'prjquota' mount option.
+    ext4Quota:
+      # If true, enables XFS project quota
+      enabled: false
+      # Detailed configuration options for EXT4 project quota.
+      # If EXT4 Quota is enabled with the default values, the usage limit
+      # is set at the storage capacity specified in the PVC.
+      softLimitGrace: "0%"
+      hardLimitGrace: "0%"
+
+lvm-localpv:
+  enabled: false
+  storageCapacity: true
+  crd:
+    # The package installs the CSI snapshot CRDs itself (manifests/) whenever
+    # LVM storage or nfs-csi needs them, so the release never owns them: the
+    # same CRDs are shared with KubeBlocks, and Helm refuses to upgrade over
+    # CRDs another component created without ownership metadata.
+    volumeSnapshot: false
+  lvmNode:
+    kubeletDir: /var/lib/kubelet/
+    resources: {}
+    nodeSelector: {}
+    tolerations: []
+    logLevel: 5
+    priorityClass:
+      create: false
+      name: system-node-critical
+    kubeClientRateLimiter:
+      qps: 0
+      burst: 0
+  lvmController:
+    replicas: 1
+    resources: {}
+    nodeSelector: {}
+    tolerations: []
+    priorityClass:
+      create: false
+      name: system-node-critical
+    logLevel: 5
+    kubeClientRateLimiter:
+      qps: 0
+      burst: 0
+  lvmPlugin:
+    ioLimits:
+      enabled: false
+      containerRuntime: containerd
+      readIopsPerGB: ""
+      writeIopsPerGB: ""
+    metricsPort: 9500
+    allowedTopologies: "kubernetes.io/hostname,"
+ndm:
+  enabled: false
+ndmOperator:
+  enabled: false
+nfs-provisioner:
+  enabled: false
+  nfsProvisioner:
+    nodeSelector: {}
+    tolerations: []
+    resources: {}
+  nfsStorageClass:
+    enabled: true
+    name: openebs-kernel-nfs
+    reclaimPolicy: Delete
+    isDefaultClass: false
+    backendStorageClass: ""
+    mountOptions: []
+    nfsServerResources: {}

@@ -2,9 +2,9 @@
 
 [English](README.md)
 
-当前仓库只维护一个 distribution：`platform`，以及一个基于它构建、但尚未被
-distribution manifest 选中的可选 package `kubeblocks`。其他 distribution 和
-package 将在 Sealos distribution 流程稳定后再加入。
+当前仓库只维护一个 distribution：`platform`，以及两个基于它构建、但尚未被
+distribution manifest 选中的可选 package `kubeblocks` 和 `openebs`。其他
+distribution 和 package 将在 Sealos distribution 流程稳定后再加入。
 
 ## 仓库结构
 
@@ -28,6 +28,9 @@ sealos-package-repository/
     │   ├── v0.8.2/               # 构建上下文（尚未加入 platform）
     │   ├── v0.9.3.yaml
     │   └── v0.9.3/               # 构建上下文（尚未加入 platform）
+    ├── openebs/
+    │   ├── v3.10.0.yaml
+    │   └── v3.10.0/              # 构建上下文（尚未加入 platform）
     ├── pause/
     │   ├── v3.9.yaml
     │   └── v3.9/                 # 构建上下文
@@ -47,7 +50,8 @@ sealos-package-repository/
 
 ```text
 containerd -> registry -> image-cri-shim -> pause -> kubernetes -> cilium
-                                                                    └-> kubeblocks（可选）
+                                                                    ├-> kubeblocks（可选）
+                                                                    └-> openebs（可选）
 ```
 
 `kubeblocks` 是独立的 package，有两个版本：`v0.8.2` 从 `sealos-pro` 的 KubeBlocks
@@ -58,6 +62,11 @@ addon 镜像（MySQL、PostgreSQL、MongoDB、Redis、csi-s3、PolarDB 等）；
 启用的内置 addon 只安装自定义资源，运行镜像需要以依赖 `kubeblocks` 的独立 package
 提供。内置镜像列表和 hook 说明见
 `packages/kubeblocks/v0.8.2/README.md` 和 `packages/kubeblocks/v0.9.3/README.md`。
+
+`openebs` 是 `sealos-pro` 的 OpenEBS 3.10.0 集群镜像迁移而来的 package。
+默认安装 hostpath localpv provisioner，设置 `OPENEBS_LVM_VG_NAME` 后安装 LVM
+local PV 驱动，同时安装不带 StorageClass 的 `csi-driver-nfs`，并打包两种模式
+所需的镜像。配置和 hook 说明见 `packages/openebs/v3.10.0/README.md`。
 
 Distribution manifest 通过 `packageRepo` 记录 package repository 地址。远程安装
 使用 distribution 选择的镜像；source 模式使用 package 自己的构建上下文。当前
@@ -99,10 +108,10 @@ Platform 的六个构建上下文包含 package 初始化和清理 hook。使用
   `image.override`、`operator.image.override`、`envoy.image.override` 让 chart 直接
   引用它们；内置引用列表由构建生成到 `payload/cilium/images.env`。
 
-`kubeblocks` 使用同样的灌入步骤，但 registry 数据放在 `opt/sealos/payload/registry`
-而不是 `/registry`，避免 sealos 再把这份数据同步一份到集群 rootfs。镜像列表在
-`images.txt` 中，仓库名与 `image-cri-shim` 把 chart 里的 `ghcr.io`/`docker.io` 引用
-改写后的名字一致（去掉域名，Docker Hub 官方镜像位于 `library/` 下）。
+`kubeblocks` 和 `openebs` 使用同样的灌入步骤，但 registry 数据放在
+`opt/sealos/payload/registry` 而不是 `/registry`，避免 sealos 再把这份数据同步一份
+到集群 rootfs。镜像列表在 `images.txt` 中，仓库名与 `image-cri-shim` 把 chart 里的
+镜像引用改写后的名字一致（去掉域名，Docker Hub 官方镜像位于 `library/` 下）。
 
 清理 hook 不会删除已灌入共享 registry 的镜像，因为其他 package 或重装可能仍依赖它们。
 
