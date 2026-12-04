@@ -115,12 +115,12 @@ controller and the node plugin, whose `liveness-probe` sidecars listen on
 `127.0.0.1:29652` and `127.0.0.1:29653`. These ports must not be handed out as
 ephemeral client ports, otherwise the probe cannot bind and the sidecar stays
 in `CrashLoopBackOff` for as long as the connection lives (the `nfs` container
-is restarted by kubelet once its own probe fails). The `kubernetes` package of
-this repository currently sets `net.ipv4.ip_local_port_range = 1024 65535`,
-which exposes them; the sealos-pro `kubernetes` image uses `50001 65535`.
-Either narrow the range the same way or add `29652,29653` to
-`net.ipv4.ip_local_reserved_ports` in the `kubernetes` package. The package
-does not change host sysctls itself.
+is restarted by kubelet once its own probe fails). This was observed on a test
+cluster whose `kubernetes` package still had
+`net.ipv4.ip_local_port_range = 1024 65535`: an apiserver connection to etcd
+had taken port 29652. The `kubernetes` package now keeps the range at
+`50001 65535`, as the sealos-pro image does, which leaves both ports alone;
+the package does not change host sysctls itself.
 
 ## License
 
