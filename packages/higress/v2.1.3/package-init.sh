@@ -43,6 +43,49 @@ for variable in HIGRESS_IMAGE_REPOSITORY HIGRESS_IMAGE_TAG HIGRESS_WASM_BASIC_AU
   fi
 done
 
+# Seed the local registry with the bundled images before Helm creates any
+# workload, so the gateway, controller, pilot and wasm plugins resolve from
+# sealos.hub:<port> instead of the upstream registries. Every host runs its own
+# registry (see the registry and kubernetes packages), so this happens wherever
+# the hook runs.
+registry_source="${rootfs}/registry/docker"
+if [ ! -d "${registry_source}" ]; then
+  echo "Higress bundled image registry data is missing from package payload" >&2
+  exit 1
+fi
+install -d "${registry_data}/docker"
+cp -a "${registry_source}/." "${registry_data}/docker/"
+systemctl try-restart registry.service >/dev/null 2>&1 || true
+
+# The image is rootfs-typed, so sealos runs this hook on every host of the
+# cluster. Only the first control-plane node by name may change cluster state;
+# workers have no kubeconfig and stop here.
+if [ -z "${KUBECONFIG:-}" ]; then
+  if [ -f /root/.kube/config ]; then
+    KUBECONFIG=/root/.kube/config
+  elif [ -f /etc/kubernetes/admin.conf ]; then
+    KUBECONFIG=/etc/kubernetes/admin.conf
+  else
+    echo "Higress: $(hostname) has no kubeconfig; only the local registry was seeded"
+    exit 0
+  fi
+fi
+export KUBECONFIG
+
+# Every control-plane node computes the same leader. A node that can reach the
+# API server but is not the leader has nothing else to do. Failing to list the
+# nodes is an error, so a broken kubeconfig never turns into a silent no-op.
+if ! control_plane_leader=$(kubectl --request-timeout=20s get nodes \
+  --selector node-role.kubernetes.io.control-plane \
+  --no-headers -o custom-columns=:metadata.name | sort | head -n 1); then
+  echo "Higress: cannot list the control-plane nodes from $(hostname)" >&2
+  exit 1
+fi
+if [ "${control_plane_leader}" != "$(hostname | tr '[:upper:]' '[:lower:]')" ]; then
+  echo "Higress: cluster resources are applied by ${control_plane_leader}; nothing to do on $(hostname)"
+  exit 0
+fi
+
 # Sealos exposes its HTTP and TLS settings through global.yaml (Sealos Pro and
 # the distribution installer) or the sealos-config ConfigMap (Sealos Cloud).
 # Explicit environment variables win so the package can also be run directly.
@@ -110,18 +153,6 @@ if [ -f "${shim_config}" ]; then
     registry_password=${auth_line#*:}
   fi
 fi
-
-# Seed the in-cluster registry with the bundled images before Helm creates any
-# workload, so the gateway, controller, pilot and wasm plugins resolve from
-# sealos.hub:<port> instead of the upstream registries.
-registry_source="${rootfs}/registry/docker"
-if [ ! -d "${registry_source}" ]; then
-  echo "Higress bundled image registry data is missing from package payload" >&2
-  exit 1
-fi
-install -d "${registry_data}/docker"
-cp -a "${registry_source}/." "${registry_data}/docker/"
-systemctl try-restart registry.service >/dev/null 2>&1 || true
 
 # The static higress-https ConfigMap is selected by the certificate mode:
 # offline mode additionally trusts the wildcard certificate for

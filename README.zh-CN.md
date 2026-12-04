@@ -158,6 +158,9 @@ registry 数据的形式（`/registry/docker`，构建时通过 `crane` 推入�
   （通过内置的 `yq` 读取）以及 `sealos-system/sealos-config` ConfigMap 解析 cloud
   domain、端口、`disableHttps` 和证书模式；offline 证书模式会选择
   `https-offline.yaml` overlay。
+- 镜像是 rootfs 类型，因此 `sealos run` 会在每台主机上执行 `package-init.sh`：
+  每台主机把内置镜像灌入本机 registry，只有按名字排序的第一个控制面节点会修改
+  集群状态；没有 kubeconfig 的主机在灌入镜像后就退出。
 - Helm 安装前，它会根据 `/etc/image-cri-shim.yaml` 中的凭据在 `higress-system`
   创建 `higress-registry-secret` docker-registry secret；release 就绪后创建带内置
   wasm 插件镜像引用的 `sealos-system/higress-config` ConfigMap 供 Sealos Cloud

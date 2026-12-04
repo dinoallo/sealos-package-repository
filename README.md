@@ -177,6 +177,10 @@ the Sealos Pro gateway configuration:
   `global.http` / `global.cert` in `/root/.sealos/cloud/values/global.yaml`
   (read with the bundled `yq`) and finally from the `sealos-system/sealos-config`
   ConfigMap. Offline certificate mode selects the `https-offline.yaml` overlay.
+- The image is rootfs-typed, so `sealos run` executes `package-init.sh` on
+  every host: each host seeds its local registry with the bundled images, and
+  only the first control-plane node by name changes cluster state. Hosts
+  without a kubeconfig stop after seeding.
 - Before the Helm install it creates the `higress-registry-secret`
   docker-registry secret in `higress-system` from the credentials in
   `/etc/image-cri-shim.yaml`; once the release is ready it creates the
