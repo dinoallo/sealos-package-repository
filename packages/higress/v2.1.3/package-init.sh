@@ -72,17 +72,25 @@ if [ -z "${KUBECONFIG:-}" ]; then
 fi
 export KUBECONFIG
 
-# Every control-plane node computes the same leader. A node that can reach the
-# API server but is not the leader has nothing else to do. Failing to list the
-# nodes is an error, so a broken kubeconfig never turns into a silent no-op.
-if ! control_plane_leader=$(kubectl --request-timeout=20s get nodes \
-  --selector node-role.kubernetes.io.control-plane \
-  --no-headers -o custom-columns=:metadata.name | sort | head -n 1); then
+# Every control-plane node computes the same leader: the first control-plane
+# node by name (sorted in a fixed locale). A node that can reach the API server
+# but is not the leader has nothing else to do. Failing to list the nodes, or
+# finding none, is an error so a broken kubeconfig or selector never turns
+# into a silent no-op.
+if ! control_plane_nodes=$(kubectl --request-timeout=20s get nodes \
+  --selector node-role.kubernetes.io/control-plane \
+  --no-headers -o custom-columns=:metadata.name | LC_ALL=C sort); then
   echo "Higress: cannot list the control-plane nodes from $(hostname)" >&2
   exit 1
 fi
-if [ "${control_plane_leader}" != "$(hostname | tr '[:upper:]' '[:lower:]')" ]; then
-  echo "Higress: cluster resources are applied by ${control_plane_leader}; nothing to do on $(hostname)"
+if [ -z "${control_plane_nodes}" ]; then
+  echo "Higress: no node carries the node-role.kubernetes.io/control-plane label" >&2
+  exit 1
+fi
+node_name=$(hostname | tr '[:upper:]' '[:lower:]')
+control_plane_leader=$(head -n 1 <<< "${control_plane_nodes}")
+if [ "${control_plane_leader}" != "${node_name}" ]; then
+  echo "Higress: cluster resources are applied by ${control_plane_leader}; nothing to do on ${node_name}"
   exit 0
 fi
 
