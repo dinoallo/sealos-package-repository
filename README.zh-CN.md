@@ -160,7 +160,10 @@ registry 数据的形式（`/registry/docker`，构建时通过 `crane` 推入�
   `https-offline.yaml` overlay。
 - 镜像是 rootfs 类型，因此 `sealos run` 会在每台主机上执行 `package-init.sh`：
   每台主机把内置镜像灌入本机 registry，只有按名字排序的第一个控制面节点会修改
-  集群状态；没有 kubeconfig 的主机在灌入镜像后就退出。
+  集群状态；没有 kubeconfig 的主机在灌入镜像后就退出。安装器通过
+  `sealos run --force <image> --cluster <name>` 安装该 package，这条路径只执行镜像的
+  `CMD`，因此 Kubefile 除了声明 `sealos run --package` 读取的 `sealos.io.package-init`
+  label 之外，还把 `CMD` 设置为 init hook。
 - Helm 安装前，它会根据 `/etc/image-cri-shim.yaml` 中的凭据在 `higress-system`
   创建 `higress-registry-secret` docker-registry secret；release 就绪后创建带内置
   wasm 插件镜像引用的 `sealos-system/higress-config` ConfigMap 供 Sealos Cloud

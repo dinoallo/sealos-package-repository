@@ -180,7 +180,10 @@ the Sealos Pro gateway configuration:
 - The image is rootfs-typed, so `sealos run` executes `package-init.sh` on
   every host: each host seeds its local registry with the bundled images, and
   only the first control-plane node by name changes cluster state. Hosts
-  without a kubeconfig stop after seeding.
+  without a kubeconfig stop after seeding. The installer applies the package
+  with `sealos run --force <image> --cluster <name>`, which only executes the
+  image `CMD`, so the Kubefile sets `CMD` to the init hook as well as the
+  `sealos.io.package-init` label that `sealos run --package` reads.
 - Before the Helm install it creates the `higress-registry-secret`
   docker-registry secret in `higress-system` from the credentials in
   `/etc/image-cri-shim.yaml`; once the release is ready it creates the

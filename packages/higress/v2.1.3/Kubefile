@@ -26,3 +26,8 @@ COPY --from=builder /payload /
 COPY etc /etc
 COPY package-init.sh /opt/sealos/package-init.sh
 COPY package-clean.sh /opt/sealos/package-clean.sh
+
+# The installer applies add-ons with `sealos run --force <image> --cluster <name>`,
+# which executes the image CMD; only `sealos run --package` reads the
+# sealos.io.package-init label.
+CMD ["bash", "opt/sealos/package-init.sh"]
