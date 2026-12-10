@@ -2,10 +2,11 @@
 
 [English](README.md)
 
-当前仓库只维护一个 distribution：`platform`，以及基于它构建的可选 package
-`kubeblocks`、`openebs`、`higress` 和 `kubeblocks`、`openebs` 共用的 `snapshot-crds`，
-它们尚未被 distribution manifest 选中。其他 distribution 和 package 将在 Sealos
-distribution 流程稳定后再加入。
+当前仓库维护两个版本的 `platform` distribution：`platform@v0.1.0` 选择六个
+基础架构 package，`platform@v0.2.0` 在此基础上加入 `snapshot-crds`、`openebs`、
+`metrics-server` 和 `cert-manager`。可选的 `kubeblocks` 和 `higress` package
+基于相同的 slot 构建，目前尚未被任何 distribution 选中。其他 distribution 和
+package 将在 Sealos distribution 流程稳定后再加入。
 
 ## 仓库结构
 
@@ -13,7 +14,8 @@ distribution 流程稳定后再加入。
 sealos-package-repository/
 ├── distributions/
 │   └── platform/
-│       └── v0.1.0.yaml
+│       ├── v0.1.0.yaml
+│       └── v0.2.0.yaml
 ├── examples/
 │   └── platform/
 │       └── install.yaml
@@ -24,6 +26,9 @@ sealos-package-repository/
     ├── containerd/
     │   ├── v1.yaml
     │   └── v1/                   # 构建上下文
+    ├── cert-manager/
+    │   ├── v1.19.1.yaml
+    │   └── v1.19.1/              # 构建上下文（platform v0.2.0）
     ├── image-cri-shim/
     │   ├── v0.1.0.yaml
     │   └── v0.1.0/               # 构建上下文
@@ -34,13 +39,16 @@ sealos-package-repository/
     │   └── v0.9.3/               # 构建上下文（尚未加入 platform）
     ├── openebs/
     │   ├── v3.10.0.yaml
-    │   └── v3.10.0/              # 构建上下文（尚未加入 platform）
+    │   └── v3.10.0/              # 构建上下文（platform v0.2.0）
     ├── pause/
     │   ├── v3.9.yaml
     │   └── v3.9/                 # 构建上下文
     ├── kubernetes/
     │   ├── v1.28.15.yaml
     │   └── v1.28.15/             # 构建上下文
+    ├── metrics-server/
+    │   ├── v0.6.4.yaml
+    │   └── v0.6.4/               # 构建上下文（platform v0.2.0）
     ├── higress/
     │   ├── v2.1.3.yaml
     │   └── v2.1.3/               # 构建上下文（尚未加入 platform）
@@ -49,20 +57,24 @@ sealos-package-repository/
     │   └── v1/                   # 构建上下文
     └── snapshot-crds/
         ├── v6.2.2.yaml
-        └── v6.2.2/               # 构建上下文（尚未加入 platform）
+        └── v6.2.2/               # 构建上下文（platform v0.2.0）
 ```
 
 `platform@v0.1.0` 清单选择六个基础架构 package 的精确引用，并为每个 package
-指定远程镜像；`higress@v2.1.3` 是依赖 `kubernetes` slot 的附加 package，目前
-尚未被任何 distribution 选中。Package manifest 只包含 package 元数据和依赖
-约束。构建上下文与 package metadata 放在一起，包含 `Kubefile` 和生命周期脚本。
+指定远程镜像。`platform@v0.2.0` 在此基础上加入 `snapshot-crds`、`openebs`、
+`metrics-server` 和 `cert-manager`；`higress@v2.1.3` 是依赖 `kubernetes` slot
+的附加 package，目前尚未被任何 distribution 选中。Package manifest 只包含
+package 元数据和依赖约束。构建上下文与 package metadata 放在一起，包含
+`Kubefile` 和生命周期脚本。
 
 依赖图决定安装顺序：
 
 ```text
 containerd -> registry -> image-cri-shim -> pause -> kubernetes -> cilium
                                                                     ├-> kubeblocks（可选）
-                                                                    └-> openebs（可选）
+                                                                    ├-> openebs（可选）
+                                                                    ├-> metrics-server（可选）
+                                                                    └-> cert-manager（可选）
 
 kubernetes -> snapshot-crds -> kubeblocks、openebs
 ```
@@ -80,6 +92,15 @@ addon 镜像（MySQL、PostgreSQL、MongoDB、Redis、csi-s3、PolarDB 等）；
 默认安装 hostpath localpv provisioner，设置 `OPENEBS_LVM_VG_NAME` 后安装 LVM
 local PV 驱动，同时安装不带 StorageClass 的 `csi-driver-nfs`，并打包两种模式
 所需的镜像。配置和 hook 说明见 `packages/openebs/v3.10.0/README.md`。
+
+`metrics-server` 是上游 Metrics Server 0.6.4 chart（3.11.0），安装到
+`kube-system`。它提供 `v1beta1.metrics.k8s.io` 聚合 API，供 `kubectl top` 和
+Horizontal Pod Autoscaler 使用，并打包 metrics-server 与 addon-resizer 镜像。
+说明见 `packages/metrics-server/v0.6.4/README.md`。
+
+`cert-manager` 是上游 cert-manager 1.19.1 chart，控制器使用 Sealos 构建的不会
+每次 sync 都重新签发证书的镜像。它随 release 安装 CRD，卸载时保留 CRD，由清理
+hook 显式删除。说明见 `packages/cert-manager/v1.19.1/README.md`。
 
 `snapshot-crds` 安装 `kubeblocks` 和 `openebs` 都依赖的 CSI volume snapshot CRD
 （`snapshot.storage.k8s.io`，external-snapshotter v6.2.2），这样两个包都不会去删
@@ -117,7 +138,10 @@ packages:
 
 每个 package 条目都应声明 `dependsOn`（没有依赖时写 `[]`），这样 remote 解析
 就是自包含的。完整的 platform package 列表见
-[`examples/platform/install.yaml`](examples/platform/install.yaml)。
+[`examples/platform/install.yaml`](examples/platform/install.yaml)。`platform@v0.2.0`
+遵循相同的模型，并加入 `snapshot-crds@v6.2.2`、`openebs@v3.10.0`、
+`metrics-server@v0.6.4` 和 `cert-manager@v1.19.1` 及其内联 `dependsOn` 元数据；
+参见 `distributions/platform/v0.2.0.yaml`。
 
 manifest 里的 URL 是仓库的规范地址。remote 模式可以直接使用它，因为每个
 package 条目都带有内联 `dependsOn` 元数据。source/hybrid 模式仍然需要本地
@@ -127,8 +151,8 @@ Package 版本应保持不可变。当 metadata 或构建上下文发生变化�
 package 版本；当选中的 package 集合或远程镜像映射发生变化时发布新的
 distribution 版本。
 
-Platform 的六个构建上下文包含 package 初始化和清理 hook。使用远程安装模式前，
-需要先构建并发布这六个远程镜像；仅在本地构建不会将镜像发布到 GHCR。
+Platform 的构建上下文包含 package 初始化和清理 hook。使用远程安装模式前，
+需要先构建并发布远程镜像；仅在本地构建不会将镜像发布到 GHCR。
 
 ## 安装 platform distribution
 
@@ -222,6 +246,9 @@ sealos distribution install platform@v0.1.0 \
 ```text
 containerd@v1 -> registry@v1 -> image-cri-shim@v0.1.0 -> pause@v3.9 -> kubernetes@v1.28.15 -> cilium@v1.17.1
 ```
+
+对于 `platform@v0.2.0`，顺序继续为 `snapshot-crds@v6.2.2`、`openebs@v3.10.0`、
+`metrics-server@v0.6.4` 和 `cert-manager@v1.19.1`。
 
 如果 Kubernetes 或 Cilium 出现在前四个 package 之前，请停止：package 条目
 缺少内联 `dependsOn`，或者当前使用的 CLI 太旧、读不到它。

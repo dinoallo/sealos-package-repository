@@ -1,0 +1,17 @@
+# Defaults for the cert-manager package. The controller image is the Sealos
+# build of v1.19.1 that does not reissue certificates on every sync; the
+# webhook, cainjector, acmesolver and startupapicheck images stay upstream.
+crds:
+  enabled: true
+  # Keep the CRDs on helm uninstall. package-clean.sh removes them explicitly
+  # when the package is reset.
+  keep: true
+
+replicaCount: 1
+maxConcurrentChallenges: 300
+enableCertificateOwnerRef: false
+
+image:
+  repository: zijiren/cert-manager-controller
+  tag: v1.19.1-disable-reissue
+  pullPolicy: IfNotPresent

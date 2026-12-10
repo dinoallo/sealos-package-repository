@@ -1,0 +1,7 @@
+name: metrics-server
+version: v0.6.4
+dependsOn:
+  - slot: kubernetes
+    version: ">=v1.28 <v2"
+  - slot: cilium
+    version: ">=v1.17 <v2"

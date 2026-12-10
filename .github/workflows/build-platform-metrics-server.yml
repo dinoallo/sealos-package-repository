@@ -1,0 +1,28 @@
+name: Build platform package (metrics-server)
+
+on:
+  push:
+    branches:
+      - master
+    paths:
+      - packages/metrics-server/**
+      - .github/workflows/build-platform-metrics-server.yml
+      - .github/workflows/build-platform-package.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: build-platform-metrics-server-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    uses: ./.github/workflows/build-platform-package.yml
+    with:
+      package: metrics-server
+      version: v0.6.4
+      context: packages/metrics-server/v0.6.4
+      image: ghcr.io/${{ github.repository_owner }}/sealos-platform/metrics-server:v0.6.4

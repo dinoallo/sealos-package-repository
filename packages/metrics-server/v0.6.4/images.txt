@@ -1,0 +1,6 @@
+# Bundled images: <source reference> <repository served by the in-cluster registry>.
+#
+# The target is the repository image-cri-shim derives when it rewrites the
+# source reference to sealos.hub:<port>: the registry domain is dropped.
+registry.k8s.io/metrics-server/metrics-server:v0.6.4 metrics-server/metrics-server:v0.6.4
+registry.k8s.io/autoscaling/addon-resizer:1.8.19 autoscaling/addon-resizer:1.8.19

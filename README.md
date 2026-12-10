@@ -2,10 +2,11 @@
 
 [简体中文](README.zh-CN.md)
 
-This repository currently maintains one distribution: `platform`, plus the
-optional `kubeblocks`, `openebs` and `higress` packages that build on it and
-the `snapshot-crds` package that `kubeblocks` and `openebs` share; none of
-them is selected by the distribution manifest yet. Other distributions and
+This repository currently maintains the `platform` distribution in two
+versions: `platform@v0.1.0` selects the six infrastructure packages, and
+`platform@v0.2.0` adds `snapshot-crds`, `openebs`, `metrics-server` and
+`cert-manager`. The optional `kubeblocks` and `higress` packages build on the
+same slots and are not selected by a distribution yet. Other distributions and
 packages will be added after the Sealos distribution workflow is stable.
 
 ## Repository Layout
@@ -14,7 +15,8 @@ packages will be added after the Sealos distribution workflow is stable.
 sealos-package-repository/
 ├── distributions/
 │   └── platform/
-│       └── v0.1.0.yaml
+│       ├── v0.1.0.yaml
+│       └── v0.2.0.yaml
 ├── examples/
 │   └── platform/
 │       └── install.yaml
@@ -25,6 +27,9 @@ sealos-package-repository/
     ├── containerd/
     │   ├── v1.yaml
     │   └── v1/                   # build context
+    ├── cert-manager/
+    │   ├── v1.19.1.yaml
+    │   └── v1.19.1/              # build context (platform v0.2.0)
     ├── image-cri-shim/
     │   ├── v0.1.0.yaml
     │   └── v0.1.0/               # build context
@@ -35,13 +40,16 @@ sealos-package-repository/
     │   └── v0.9.3/               # build context (not in platform yet)
     ├── openebs/
     │   ├── v3.10.0.yaml
-    │   └── v3.10.0/              # build context (not in platform yet)
+    │   └── v3.10.0/              # build context (platform v0.2.0)
     ├── pause/
     │   ├── v3.9.yaml
     │   └── v3.9/                 # build context
     ├── kubernetes/
     │   ├── v1.28.15.yaml
     │   └── v1.28.15/             # build context
+    ├── metrics-server/
+    │   ├── v0.6.4.yaml
+    │   └── v0.6.4/               # build context (platform v0.2.0)
     ├── higress/
     │   ├── v2.1.3.yaml
     │   └── v2.1.3/               # build context (not in platform yet)
@@ -50,22 +58,25 @@ sealos-package-repository/
     │   └── v1/                   # build context
     └── snapshot-crds/
         ├── v6.2.2.yaml
-        └── v6.2.2/               # build context (not in platform yet)
+        └── v6.2.2/               # build context (platform v0.2.0)
 ```
 
 The `platform@v0.1.0` manifest selects the six infrastructure packages and
-assigns their remote images; `higress@v2.1.3` is an add-on package that depends
-on the `kubernetes` slot and is not selected by a distribution yet. Package
-manifests contain only package metadata and dependency constraints. Build
-contexts remain next to their package metadata and contain the `Kubefile` and
-lifecycle assets.
+assigns their remote images. `platform@v0.2.0` adds `snapshot-crds`,
+`openebs`, `metrics-server` and `cert-manager`; `higress@v2.1.3` is an add-on
+package that depends on the `kubernetes` slot and is not selected by a
+distribution yet. Package manifests contain only package metadata and
+dependency constraints. Build contexts remain next to their package metadata
+and contain the `Kubefile` and lifecycle assets.
 
 The installation order is determined by the dependency graph:
 
 ```text
 containerd -> registry -> image-cri-shim -> pause -> kubernetes -> cilium
                                                                     ├-> kubeblocks (optional)
-                                                                    └-> openebs (optional)
+                                                                    ├-> openebs (optional)
+                                                                    ├-> metrics-server (optional)
+                                                                    └-> cert-manager (optional)
 ```
 
 kubernetes -> snapshot-crds -> kubeblocks, openebs
@@ -86,6 +97,17 @@ installs the hostpath localpv provisioner by default, or the LVM local PV
 driver when `OPENEBS_LVM_VG_NAME` is set, plus `csi-driver-nfs` without a
 StorageClass, and bundles the images of both modes. See
 `packages/openebs/v3.10.0/README.md` for the configuration and hooks.
+
+`metrics-server` is the upstream Metrics Server 0.6.4 chart (3.11.0) installed
+into `kube-system`. It provides the `v1beta1.metrics.k8s.io` aggregated API
+used by `kubectl top` and the Horizontal Pod Autoscaler, and bundles the
+metrics-server and addon-resizer images. See
+`packages/metrics-server/v0.6.4/README.md`.
+
+`cert-manager` is the upstream cert-manager 1.19.1 chart with the Sealos
+controller image that does not reissue certificates on every sync. It installs
+the CRDs with the release and keeps them on uninstall; the cleanup hook removes
+them explicitly. See `packages/cert-manager/v1.19.1/README.md`.
 
 `snapshot-crds` applies the CSI volume snapshot CRDs (`snapshot.storage.k8s.io`,
 external-snapshotter v6.2.2) that `kubeblocks` and `openebs` both depend on, so
@@ -127,7 +149,10 @@ packages:
 Every package entry should declare `dependsOn` (`[]` when it has no
 dependencies) so remote resolution is self-contained. See
 [`examples/platform/install.yaml`](examples/platform/install.yaml) for the full
-platform package list.
+platform package list. `platform@v0.2.0` follows the same model and adds
+`snapshot-crds@v6.2.2`, `openebs@v3.10.0`, `metrics-server@v0.6.4` and
+`cert-manager@v1.19.1` with their inline `dependsOn` metadata; see
+`distributions/platform/v0.2.0.yaml`.
 
 The URL in this manifest is the canonical repository location. Remote mode can
 use it directly because every package entry carries inline `dependsOn`
@@ -139,8 +164,8 @@ metadata or build context changes, and publish a new distribution version when
 the selected package set or remote image mapping changes.
 
 The platform build contexts include package initialization and cleanup hooks.
-Build and publish the six remote images before using remote installation
-mode; local builds alone do not publish images to GHCR.
+Build and publish the remote images before using remote installation mode;
+local builds alone do not publish images to GHCR.
 
 ## Installing the platform distribution
 
@@ -240,6 +265,9 @@ The resolved order must be:
 containerd@v1 -> registry@v1 -> image-cri-shim@v0.1.0 -> pause@v3.9 -> kubernetes@v1.28.15 -> cilium@v1.17.1
 ```
 
+For `platform@v0.2.0`, the order continues with `snapshot-crds@v6.2.2`,
+`openebs@v3.10.0`, `metrics-server@v0.6.4` and `cert-manager@v1.19.1`.
+
 If Kubernetes or Cilium appears before the first four packages, stop: the
 package entries are missing inline `dependsOn` metadata, or the manifest is
 being used with an older CLI that cannot read it.
@@ -313,9 +341,10 @@ workload images inside the package image as registry data under
   `zijiren/cluster-key-rate-limit:1.0.0`); the bundled references are
   generated into `payload/higress/images.env` at build time.
 
-`kubeblocks` and `openebs` follow the same seeding step but keep their registry
-payload under `opt/sealos/payload/registry` rather than `/registry`, so sealos
-does not mirror the bundle into the cluster rootfs a second time. The image
+`kubeblocks`, `openebs`, `metrics-server` and `cert-manager` follow the same
+seeding step but keep their registry payload under
+`opt/sealos/payload/registry` rather than `/registry`, so sealos does not mirror
+the bundle into the cluster rootfs a second time. The image
 list lives in `images.txt` and the repository names match what `image-cri-shim`
 asks for after rewriting the chart's registry references (domain dropped,
 Docker Hub official images under `library/`).

@@ -1,0 +1,9 @@
+# Bundled images: <source reference> <repository served by the in-cluster registry>.
+#
+# The target is the repository image-cri-shim derives when it rewrites the
+# source reference to sealos.hub:<port>: the registry domain is dropped.
+docker.io/zijiren/cert-manager-controller:v1.19.1-disable-reissue zijiren/cert-manager-controller:v1.19.1-disable-reissue
+quay.io/jetstack/cert-manager-webhook:v1.19.1 jetstack/cert-manager-webhook:v1.19.1
+quay.io/jetstack/cert-manager-cainjector:v1.19.1 jetstack/cert-manager-cainjector:v1.19.1
+quay.io/jetstack/cert-manager-acmesolver:v1.19.1 jetstack/cert-manager-acmesolver:v1.19.1
+quay.io/jetstack/cert-manager-startupapicheck:v1.19.1 jetstack/cert-manager-startupapicheck:v1.19.1

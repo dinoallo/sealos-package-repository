@@ -1,0 +1,24 @@
+# Defaults for the metrics-server package. The image tag is pinned to the
+# package version; the chart's appVersion is the same value.
+image:
+  repository: registry.k8s.io/metrics-server/metrics-server
+  tag: v0.6.4
+  pullPolicy: IfNotPresent
+
+replicas: 1
+
+apiService:
+  create: true
+  insecureSkipTLSVerify: true
+
+# kubeadm kubelets use self-serving certificates by default, so the metrics
+# server must skip TLS verification when it talks to the kubelet. Override
+# this file or pass HELM_OPTS to change it for clusters with a trusted CA.
+args:
+  - --kubelet-insecure-tls
+
+addonResizer:
+  enabled: false
+  image:
+    repository: registry.k8s.io/autoscaling/addon-resizer
+    tag: 1.8.19
