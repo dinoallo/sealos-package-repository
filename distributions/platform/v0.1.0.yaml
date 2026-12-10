@@ -6,18 +6,44 @@ packages:
   - ref: containerd@v1
     remote:
       image: ghcr.io/dinoallo/sealos-platform/containerd:v1
+    dependsOn: []
   - ref: registry@v1
     remote:
       image: ghcr.io/dinoallo/sealos-platform/registry:v1
+    dependsOn:
+      - slot: containerd
+        version: ">=v1 <v2"
   - ref: image-cri-shim@v0.1.0
     remote:
       image: ghcr.io/dinoallo/sealos-platform/image-cri-shim:v0.1.0
+    dependsOn:
+      - slot: containerd
+        version: ">=v1 <v2"
+      - slot: registry
+        version: ">=v1 <v2"
   - ref: pause@v3.9
     remote:
       image: ghcr.io/dinoallo/sealos-platform/pause:v3.9
+    dependsOn:
+      - slot: containerd
+        version: ">=v1 <v2"
+      - slot: registry
+        version: ">=v1 <v2"
   - ref: kubernetes@v1.28.15
     remote:
       image: ghcr.io/dinoallo/sealos-platform/kubernetes:v1.28.15
+    dependsOn:
+      - slot: containerd
+        version: ">=v1 <v2"
+      - slot: registry
+        version: ">=v1 <v2"
+      - slot: image-cri-shim
+        version: ">=v0.1 <v1"
+      - slot: pause
+        version: ">=v3.9 <v4"
   - ref: cilium@v1.17.1
     remote:
       image: ghcr.io/dinoallo/sealos-platform/cilium:v1.17.1
+    dependsOn:
+      - slot: kubernetes
+        version: ">=v1.28 <v2"

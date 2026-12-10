@@ -15,6 +15,9 @@ sealos-package-repository/
 ├── distributions/
 │   └── platform/
 │       └── v0.1.0.yaml
+├── examples/
+│   └── platform/
+│       └── install.yaml
 └── packages/
     ├── cilium/
     │   ├── v1.17.1.yaml
@@ -93,9 +96,11 @@ the packages a manifest selects, so a manifest that selects `kubeblocks` or
 
 The package repository URL is recorded in the distribution manifest as
 `packageRepo`. Remote package installation uses the images selected by the
-distribution; source-mode builds use the package build contexts. The current
-source-mode resolver should be given a local checkout of this repository;
-remote Git source cloning is not part of the stable workflow yet.
+distribution and the inline `dependsOn` metadata on each package entry, so it
+does not need to clone the repository. Source and hybrid builds use the
+package build contexts and therefore need a local checkout. When a local
+checkout is readable, the CLI validates the inline `dependsOn` metadata against
+`packages/<name>/<version>.yaml` and fails on a mismatch.
 
 ## Distribution Manifest
 
@@ -109,7 +114,25 @@ packages:
   - ref: containerd@v1
     remote:
       image: ghcr.io/dinoallo/sealos-platform/containerd:v1
+    dependsOn: []
+  - ref: kubernetes@v1.28.15
+    remote:
+      image: ghcr.io/dinoallo/sealos-platform/kubernetes:v1.28.15
+    dependsOn:
+      - slot: containerd
+        version: ">=v1 <v2"
+      # registry, image-cri-shim and pause omitted for brevity
 ```
+
+Every package entry should declare `dependsOn` (`[]` when it has no
+dependencies) so remote resolution is self-contained. See
+[`examples/platform/install.yaml`](examples/platform/install.yaml) for the full
+platform package list.
+
+The URL in this manifest is the canonical repository location. Remote mode can
+use it directly because every package entry carries inline `dependsOn`
+metadata. Source and hybrid mode still need a local checkout; see
+[Installing the platform distribution](#installing-the-platform-distribution).
 
 Package versions are immutable. Publish a new package version when its
 metadata or build context changes, and publish a new distribution version when
@@ -118,6 +141,152 @@ the selected package set or remote image mapping changes.
 The platform build contexts include package initialization and cleanup hooks.
 Build and publish the six remote images before using remote installation
 mode; local builds alone do not publish images to GHCR.
+
+## Installing the platform distribution
+
+The current `sealos distribution install` CLI resolves an inline distribution
+manifest. It does not fetch `distributions/platform/v0.1.0.yaml` from a Git URL
+and does not provide `sealos repo sync` or `--repo`. Pass the manifest through
+`--config`. Remote mode is self-contained when every package entry carries
+inline `dependsOn` metadata; source and hybrid mode need a local checkout for
+the build contexts.
+
+The examples below assume a root control machine. Adjust the paths if you run
+as a different user.
+
+### When a local checkout is required
+
+Remote mode is self-contained when every package entry declares `dependsOn`
+(use `[]` for a package with no dependencies). The installer uses that inline
+metadata to order packages and can use the HTTPS `packageRepo` URL or omit
+`packageRepo` entirely.
+
+Source and hybrid mode still need a local checkout because the installer reads
+`packages/<name>/<version>/Kubefile` and the build context from `packageRepo`.
+
+When a local checkout is readable, the CLI validates the inline `dependsOn`
+metadata against `packages/<name>/<version>.yaml` and fails on a mismatch. This
+keeps the distribution manifest and the package catalog consistent.
+
+### 1. Install a compatible sealos CLI
+
+Build the CLI from the current lifecycle source:
+
+```bash
+git clone https://github.com/dinoallo/sealos.git
+cd sealos/lifecycle
+make build BINS=sealos
+sudo install -m 0755 bin/linux_amd64/sealos /usr/local/bin/sealos
+sealos distribution install --help
+```
+
+The help output must include `--config`; it must not include `--repo`. If your
+binary has `sealos repo sync` or `--repo`, it is a different CLI form; use the
+repo-based workflow for that binary.
+
+### 2. Clone this repository locally (source/hybrid only)
+
+Remote mode with inline `dependsOn` does not need a local checkout. Clone the
+repository if you want to build from source, use hybrid mode, or validate the
+inline metadata locally:
+
+```bash
+git clone --depth 1 https://github.com/dinoallo/sealos-package-repository.git \
+  /root/sealos-package-repository
+```
+
+### 3. Create the install config
+
+Copy [`examples/platform/install.yaml`](examples/platform/install.yaml) and
+replace the values marked `CHANGE`:
+
+```bash
+cp examples/platform/install.yaml platform-install.yaml
+```
+
+At minimum, change:
+
+- `masters`: the master IP or `IP:SSH_PORT`;
+- `cloudDomain`: required by validation, but platform does not install a Cloud
+  ingress; the node IP or a `nip.io` domain is sufficient;
+- `user`, `sshKey`, `sshPort`: SSH access to the node;
+- `registryPassword`: the local registry password;
+- `distributionManifest.packageRepo`: keep the HTTPS URL for remote mode, or
+  use the absolute path to the local checkout for source/hybrid mode.
+
+`distribution` must be non-empty. The install uses the `name` and `version`
+from `distributionManifest`; keep them aligned with `distribution` to avoid
+confusing logs and state.
+
+### 4. Precheck
+
+```bash
+ssh -o BatchMode=yes -i /root/.ssh/id_rsa -p 22 root@192.0.2.10 true
+sealos distribution status --cluster platform 2>&1 || true
+```
+
+### 5. Dry-run and check the package order
+
+```bash
+sealos distribution install platform@v0.1.0 \
+  --config platform-install.yaml \
+  --interactive=false \
+  --dry-run
+```
+
+The resolved order must be:
+
+```text
+containerd@v1 -> registry@v1 -> image-cri-shim@v0.1.0 -> pause@v3.9 -> kubernetes@v1.28.15 -> cilium@v1.17.1
+```
+
+If Kubernetes or Cilium appears before the first four packages, stop: the
+package entries are missing inline `dependsOn` metadata, or the manifest is
+being used with an older CLI that cannot read it.
+
+### 6. Install
+
+```bash
+sealos distribution install platform@v0.1.0 \
+  --config platform-install.yaml \
+  --interactive=false
+```
+
+The installer log is written to `~/.sealos/cloud/install.log` (or
+`<configDir>/install.log` when `--config-dir` is set).
+
+### 7. Verify
+
+```bash
+sealos distribution status --cluster platform
+
+export KUBECONFIG="$HOME/.sealos/platform/etc/admin.conf"
+kubectl get nodes -o wide
+kubectl get pods -A
+kubectl -n kube-system get ds cilium
+```
+
+If `kubectl` is not installed on the control machine, use `sealos exec`:
+
+```bash
+sealos exec -c platform -r master "kubectl get nodes -o wide"
+sealos exec -c platform -r master "kubectl get pods -A"
+```
+
+`platform` does not install a Cloud frontend or an ingress, so do not use
+`curl https://<cloudDomain>` as an installation check.
+
+### Common failures
+
+| Error | Cause | Fix |
+| --- | --- | --- |
+| `distribution manifest could not be resolved; define packages inline in the config file` | `--config` is missing or has no `distributionManifest` | Pass a config with the inline manifest |
+| `load package <ref> metadata` | The package entry has no inline `dependsOn` and `packageRepo` is not readable | Add `dependsOn` to the package entry, or use a local checkout |
+| `inline dependsOn does not match package repository metadata` | The inline dependency metadata is stale or wrong | Update the distribution manifest from the package metadata |
+| `package <ref>: remote mode requires a remote image in the distribution` | A selected package has no `remote.image` | Add the image or use `source`/`hybrid` |
+| `package state not found` | Wrong `--cluster` or state directory | Use the same `--cluster`/`--state-dir` as the install |
+| Dry-run order starts with Kubernetes/Cilium | Inline `dependsOn` is missing or the CLI is too old | Add inline `dependsOn` and use a current CLI build |
+| SSH connection failure | Wrong user, key, port, or address | Verify with `ssh -o BatchMode=yes ... true` |
 
 ## Bundled Images
 

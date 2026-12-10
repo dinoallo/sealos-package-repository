@@ -1,0 +1,68 @@
+# Copy this file and replace every value marked CHANGE.
+#
+# The current `sealos distribution install` CLI resolves packages from an
+# inline distribution manifest. It does not fetch a manifest from a Git URL.
+distribution: platform@v0.1.0
+cluster: platform
+masters: 192.0.2.10:22                 # CHANGE: master IP[:SSH_PORT]
+nodes: ""                              # CHANGE: comma-separated workers, or empty
+cloudDomain: 192.0.2.10.nip.io         # CHANGE: required; platform has no Cloud ingress
+cloudPort: 443
+user: root                             # CHANGE: SSH user
+sshKey: /root/.ssh/id_rsa              # CHANGE: SSH private key path
+sshPort: 22                            # CHANGE: SSH port
+registryPassword: passw0rd             # CHANGE: local registry password
+packageMode: remote
+
+distributionManifest:
+  name: platform
+  version: v0.1.0
+  # Remote mode can use the canonical URL because every package below carries
+  # inline dependsOn metadata. For source/hybrid mode, replace this with the
+  # absolute path to a local checkout.
+  packageRepo: https://github.com/dinoallo/sealos-package-repository.git
+  packages:
+    - ref: containerd@v1
+      remote:
+        image: ghcr.io/dinoallo/sealos-platform/containerd:v1
+      dependsOn: []
+    - ref: registry@v1
+      remote:
+        image: ghcr.io/dinoallo/sealos-platform/registry:v1
+      dependsOn:
+        - slot: containerd
+          version: ">=v1 <v2"
+    - ref: image-cri-shim@v0.1.0
+      remote:
+        image: ghcr.io/dinoallo/sealos-platform/image-cri-shim:v0.1.0
+      dependsOn:
+        - slot: containerd
+          version: ">=v1 <v2"
+        - slot: registry
+          version: ">=v1 <v2"
+    - ref: pause@v3.9
+      remote:
+        image: ghcr.io/dinoallo/sealos-platform/pause:v3.9
+      dependsOn:
+        - slot: containerd
+          version: ">=v1 <v2"
+        - slot: registry
+          version: ">=v1 <v2"
+    - ref: kubernetes@v1.28.15
+      remote:
+        image: ghcr.io/dinoallo/sealos-platform/kubernetes:v1.28.15
+      dependsOn:
+        - slot: containerd
+          version: ">=v1 <v2"
+        - slot: registry
+          version: ">=v1 <v2"
+        - slot: image-cri-shim
+          version: ">=v0.1 <v1"
+        - slot: pause
+          version: ">=v3.9 <v4"
+    - ref: cilium@v1.17.1
+      remote:
+        image: ghcr.io/dinoallo/sealos-platform/cilium:v1.17.1
+      dependsOn:
+        - slot: kubernetes
+          version: ">=v1.28 <v2"

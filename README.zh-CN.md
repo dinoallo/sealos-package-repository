@@ -14,6 +14,9 @@ sealos-package-repository/
 ├── distributions/
 │   └── platform/
 │       └── v0.1.0.yaml
+├── examples/
+│   └── platform/
+│       └── install.yaml
 └── packages/
     ├── cilium/
     │   ├── v1.17.1.yaml
@@ -85,8 +88,10 @@ local PV 驱动，同时安装不带 StorageClass 的 `csi-driver-nfs`，并打�
 `packages/snapshot-crds/v6.2.2/README.md`。
 
 Distribution manifest 通过 `packageRepo` 记录 package repository 地址。远程安装
-使用 distribution 选择的镜像；source 模式使用 package 自己的构建上下文。当前
-source 模式应使用此仓库的本地 checkout；远程 Git source clone 还不属于稳定流程。
+使用 distribution 选择的镜像和每个 package 条目上的内联 `dependsOn` 元数据，因此
+不需要 clone 仓库。source/hybrid 构建使用 package 的构建上下文，所以需要本地
+checkout。本地 checkout 可读时，CLI 会用 `packages/<name>/<version>.yaml` 校验
+内联 `dependsOn`，不一致时直接报错。
 
 ## Distribution Manifest
 
@@ -100,7 +105,23 @@ packages:
   - ref: containerd@v1
     remote:
       image: ghcr.io/dinoallo/sealos-platform/containerd:v1
+    dependsOn: []
+  - ref: kubernetes@v1.28.15
+    remote:
+      image: ghcr.io/dinoallo/sealos-platform/kubernetes:v1.28.15
+    dependsOn:
+      - slot: containerd
+        version: ">=v1 <v2"
+      # registry、image-cri-shim、pause 此处省略
 ```
+
+每个 package 条目都应声明 `dependsOn`（没有依赖时写 `[]`），这样 remote 解析
+就是自包含的。完整的 platform package 列表见
+[`examples/platform/install.yaml`](examples/platform/install.yaml)。
+
+manifest 里的 URL 是仓库的规范地址。remote 模式可以直接使用它，因为每个
+package 条目都带有内联 `dependsOn` 元数据。source/hybrid 模式仍然需要本地
+checkout，见[安装 platform distribution](#安装-platform-distribution)。
 
 Package 版本应保持不可变。当 metadata 或构建上下文发生变化时发布新的
 package 版本；当选中的 package 集合或远程镜像映射发生变化时发布新的
@@ -108,6 +129,146 @@ distribution 版本。
 
 Platform 的六个构建上下文包含 package 初始化和清理 hook。使用远程安装模式前，
 需要先构建并发布这六个远程镜像；仅在本地构建不会将镜像发布到 GHCR。
+
+## 安装 platform distribution
+
+当前 `sealos distribution install` CLI 解析的是内联 distribution manifest。它不会从
+Git URL 拉取 `distributions/platform/v0.1.0.yaml`，也没有 `sealos repo sync` 或
+`--repo`。需要通过 `--config` 传入 manifest。每个 package 条目都带有内联
+`dependsOn` 元数据时，remote 模式是自包含的；source/hybrid 模式需要本地 checkout
+来读取构建上下文。
+
+以下示例以 root 控制机为例；如果使用其他用户，请调整路径。
+
+### 什么时候需要本地 checkout
+
+每个 package 条目都声明 `dependsOn`（没有依赖时写 `[]`）时，remote 模式是
+自包含的。安装器使用内联元数据排序，可以直接使用 HTTPS `packageRepo` URL，
+也可以省略 `packageRepo`。
+
+source/hybrid 模式仍然需要本地 checkout，因为安装器要从 `packageRepo` 读取
+`packages/<name>/<version>/Kubefile` 和构建上下文。
+
+本地 checkout 可读时，CLI 会用 `packages/<name>/<version>.yaml` 校验内联
+`dependsOn`，不一致时直接报错。这样 distribution manifest 和 package 目录
+保持一致。
+
+### 1. 安装兼容的 sealos CLI
+
+从当前 lifecycle 源码构建：
+
+```bash
+git clone https://github.com/dinoallo/sealos.git
+cd sealos/lifecycle
+make build BINS=sealos
+sudo install -m 0755 bin/linux_amd64/sealos /usr/local/bin/sealos
+sealos distribution install --help
+```
+
+`--help` 输出里应该有 `--config`，不应该有 `--repo`。如果你的 binary 有
+`sealos repo sync` 或 `--repo`，那是另一种 CLI 形态，请使用对应的 repo-based
+流程。
+
+### 2. 本地 clone 此仓库（仅 source/hybrid 需要）
+
+带内联 `dependsOn` 的 remote 模式不需要本地 checkout。如果要从源码构建、使用
+hybrid 模式，或在本地校验内联元数据，再 clone：
+
+```bash
+git clone --depth 1 https://github.com/dinoallo/sealos-package-repository.git \
+  /root/sealos-package-repository
+```
+
+### 3. 创建安装配置
+
+复制 [`examples/platform/install.yaml`](examples/platform/install.yaml)，把标记为
+`CHANGE` 的值改掉：
+
+```bash
+cp examples/platform/install.yaml platform-install.yaml
+```
+
+至少修改：
+
+- `masters`：master IP 或 `IP:SSH_PORT`；
+- `cloudDomain`：校验必填，但 platform 不安装 Cloud 入口，使用节点 IP 或
+  `nip.io` 域名即可；
+- `user`、`sshKey`、`sshPort`：连接节点的 SSH 信息；
+- `registryPassword`：本地 registry 密码；
+- `distributionManifest.packageRepo`：remote 模式保留 HTTPS URL；source/hybrid
+  模式改成本地 checkout 的绝对路径。
+
+`distribution` 不能为空。安装使用 `distributionManifest` 的 `name` 和
+`version`；建议和 `distribution` 保持一致，避免日志和状态混淆。
+
+### 4. 预检
+
+```bash
+ssh -o BatchMode=yes -i /root/.ssh/id_rsa -p 22 root@192.0.2.10 true
+sealos distribution status --cluster platform 2>&1 || true
+```
+
+### 5. Dry-run 并检查 package 顺序
+
+```bash
+sealos distribution install platform@v0.1.0 \
+  --config platform-install.yaml \
+  --interactive=false \
+  --dry-run
+```
+
+解析出的顺序必须是：
+
+```text
+containerd@v1 -> registry@v1 -> image-cri-shim@v0.1.0 -> pause@v3.9 -> kubernetes@v1.28.15 -> cilium@v1.17.1
+```
+
+如果 Kubernetes 或 Cilium 出现在前四个 package 之前，请停止：package 条目
+缺少内联 `dependsOn`，或者当前使用的 CLI 太旧、读不到它。
+
+### 6. 安装
+
+```bash
+sealos distribution install platform@v0.1.0 \
+  --config platform-install.yaml \
+  --interactive=false
+```
+
+安装日志在 `~/.sealos/cloud/install.log`（设置了 `--config-dir` 时在
+`<configDir>/install.log`）。
+
+### 7. 验证
+
+```bash
+sealos distribution status --cluster platform
+
+export KUBECONFIG="$HOME/.sealos/platform/etc/admin.conf"
+kubectl get nodes -o wide
+kubectl get pods -A
+kubectl -n kube-system get ds cilium
+```
+
+如果控制机上没有 kubectl，使用 `sealos exec`：
+
+```bash
+sealos exec -c platform -r master "kubectl get nodes -o wide"
+sealos exec -c platform -r master "kubectl get pods -A"
+```
+
+`platform` 不安装 Cloud 前端或 ingress，所以不要用
+`curl https://<cloudDomain>` 作为安装验收。
+
+### 常见错误
+
+| 错误 | 原因 | 处理 |
+| --- | --- | --- |
+| `distribution manifest could not be resolved; define packages inline in the config file` | 缺少 `--config`，或配置里没有 `distributionManifest` | 传入包含内联 manifest 的配置 |
+| `load package <ref> metadata` | package 条目没有内联 `dependsOn`，且 `packageRepo` 不可读 | 给 package 条目加 `dependsOn`，或使用本地 checkout |
+| `inline dependsOn does not match package repository metadata` | 内联依赖元数据过期或写错 | 按 package 元数据更新 distribution manifest |
+| `package <ref>: remote mode requires a remote image in the distribution` | 选中的 package 没有 `remote.image` | 补镜像，或改用 `source`/`hybrid` |
+| `package state not found` | `--cluster` 或状态目录不对 | 使用和安装时相同的 `--cluster`/`--state-dir` |
+| Dry-run 顺序以 Kubernetes/Cilium 开头 | 缺少内联 `dependsOn`，或 CLI 太旧 | 补内联 `dependsOn` 并使用当前 CLI 构建 |
+| SSH 连接失败 | 用户、私钥、端口或地址不对 | 用 `ssh -o BatchMode=yes ... true` 验证 |
 
 ## 内置镜像
 
