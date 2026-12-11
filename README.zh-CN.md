@@ -156,11 +156,23 @@ Platform 的构建上下文包含 package 初始化和清理 hook。使用远程
 
 ## 安装 platform distribution
 
-当前 `sealos distribution install` CLI 解析的是内联 distribution manifest。它不会从
-Git URL 拉取 `distributions/platform/v0.1.0.yaml`，也没有 `sealos repo sync` 或
-`--repo`。需要通过 `--config` 传入 manifest。每个 package 条目都带有内联
-`dependsOn` 元数据时，remote 模式是自包含的；source/hybrid 模式需要本地 checkout
-来读取构建上下文。
+`sealos distribution install` CLI 会从 package repository 缓存解析 distribution
+manifest。可以用 `--repo`、`--repo-ref`、`--repo-cache` 覆盖仓库地址、分支和缓存
+目录；`--refresh` 强制刷新，`--offline` 只使用本地缓存。CLI 仍然支持通过
+`--config` 传入内联 `distributionManifest`；内联 manifest 优先于仓库。
+
+最简单的安装不需要本地 checkout：
+
+```bash
+sealos distribution install platform@v0.1.0 \
+  --repo https://github.com/dinoallo/sealos-package-repository.git \
+  --masters 192.0.2.10:22 \
+  --interactive=false
+```
+
+加 `--validate` 只校验配置和 manifest，加 `--dry-run` 打印解析顺序和命令。
+`cloudDomain` 只对 `cloud` distribution 必填；platform distribution 不安装 Cloud
+入口，可以省略。
 
 以下示例以 root 控制机为例；如果使用其他用户，请调整路径。
 
@@ -189,18 +201,21 @@ sudo install -m 0755 bin/linux_amd64/sealos /usr/local/bin/sealos
 sealos distribution install --help
 ```
 
-`--help` 输出里应该有 `--config`，不应该有 `--repo`。如果你的 binary 有
-`sealos repo sync` 或 `--repo`，那是另一种 CLI 形态，请使用对应的 repo-based
-流程。
+`--help` 输出里应该有 `--repo`、`--repo-cache`、`--offline`、`--validate` 和
+`--bundle`。
 
 ### 2. 本地 clone 此仓库（仅 source/hybrid 需要）
 
-带内联 `dependsOn` 的 remote 模式不需要本地 checkout。如果要从源码构建、使用
-hybrid 模式，或在本地校验内联元数据，再 clone：
+remote 模式不需要本地 checkout。如果要从源码构建、使用 hybrid 模式，或在本地
+校验内联元数据，再 clone：
 
 ```bash
 git clone --depth 1 https://github.com/dinoallo/sealos-package-repository.git \
   /root/sealos-package-repository
+
+sealos distribution install platform@v0.1.0 \
+  --repo-cache /root/sealos-package-repository --offline \
+  --package-mode source --masters 192.0.2.10:22 --interactive=false
 ```
 
 ### 3. 创建安装配置
@@ -215,8 +230,8 @@ cp examples/platform/install.yaml platform-install.yaml
 至少修改：
 
 - `masters`：master IP 或 `IP:SSH_PORT`；
-- `cloudDomain`：校验必填，但 platform 不安装 Cloud 入口，使用节点 IP 或
-  `nip.io` 域名即可；
+- `cloudDomain`：platform distribution 可选（它不安装 Cloud 入口）；`cloud`
+  distribution 必填；
 - `user`、`sshKey`、`sshPort`：连接节点的 SSH 信息；
 - `registryPassword`：本地 registry 密码；
 - `distributionManifest.packageRepo`：remote 模式保留 HTTPS URL；source/hybrid

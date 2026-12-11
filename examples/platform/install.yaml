@@ -1,12 +1,13 @@
 # Copy this file and replace every value marked CHANGE.
 #
-# The current `sealos distribution install` CLI resolves packages from an
-# inline distribution manifest. It does not fetch a manifest from a Git URL.
+# The CLI resolves distribution manifests from a package repository cache.
+# For a repository-backed install, omit this inline manifest and pass --repo.
+# This file is for installs that need a pinned inline manifest.
 distribution: platform@v0.1.0
 cluster: platform
 masters: 192.0.2.10:22                 # CHANGE: master IP[:SSH_PORT]
 nodes: ""                              # CHANGE: comma-separated workers, or empty
-cloudDomain: 192.0.2.10.nip.io         # CHANGE: required; platform has no Cloud ingress
+cloudDomain: 192.0.2.10.nip.io         # CHANGE: optional for platform; required for cloud
 cloudPort: 443
 user: root                             # CHANGE: SSH user
 sshKey: /root/.ssh/id_rsa              # CHANGE: SSH private key path

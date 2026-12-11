@@ -169,12 +169,26 @@ local builds alone do not publish images to GHCR.
 
 ## Installing the platform distribution
 
-The current `sealos distribution install` CLI resolves an inline distribution
-manifest. It does not fetch `distributions/platform/v0.1.0.yaml` from a Git URL
-and does not provide `sealos repo sync` or `--repo`. Pass the manifest through
-`--config`. Remote mode is self-contained when every package entry carries
-inline `dependsOn` metadata; source and hybrid mode need a local checkout for
-the build contexts.
+The `sealos distribution install` CLI resolves distribution manifests from a
+package repository cache. The repository can be overridden with `--repo`,
+`--repo-ref`, and `--repo-cache`; `--refresh` forces a fetch and `--offline`
+uses the existing cache without network access. The CLI still accepts an inline
+`distributionManifest` through `--config`; inline metadata takes precedence over
+the repository.
+
+The quickest install does not need a local checkout:
+
+```bash
+sealos distribution install platform@v0.1.0 \
+  --repo https://github.com/dinoallo/sealos-package-repository.git \
+  --masters 192.0.2.10:22 \
+  --interactive=false
+```
+
+Add `--validate` to check the configuration and manifest without installing, or
+`--dry-run` to print the resolved package order and commands. `cloudDomain` is
+only required for the `cloud` distribution; the platform distribution does not
+install a Cloud ingress.
 
 The examples below assume a root control machine. Adjust the paths if you run
 as a different user.
@@ -205,19 +219,21 @@ sudo install -m 0755 bin/linux_amd64/sealos /usr/local/bin/sealos
 sealos distribution install --help
 ```
 
-The help output must include `--config`; it must not include `--repo`. If your
-binary has `sealos repo sync` or `--repo`, it is a different CLI form; use the
-repo-based workflow for that binary.
+The help output should include `--repo`, `--repo-cache`, `--offline`,
+`--validate`, and `--bundle`.
 
 ### 2. Clone this repository locally (source/hybrid only)
 
-Remote mode with inline `dependsOn` does not need a local checkout. Clone the
-repository if you want to build from source, use hybrid mode, or validate the
-inline metadata locally:
+Remote mode does not need a local checkout. Clone the repository if you want to
+build from source, use hybrid mode, or validate the inline metadata locally:
 
 ```bash
 git clone --depth 1 https://github.com/dinoallo/sealos-package-repository.git \
   /root/sealos-package-repository
+
+sealos distribution install platform@v0.1.0 \
+  --repo-cache /root/sealos-package-repository --offline \
+  --package-mode source --masters 192.0.2.10:22 --interactive=false
 ```
 
 ### 3. Create the install config
@@ -232,8 +248,8 @@ cp examples/platform/install.yaml platform-install.yaml
 At minimum, change:
 
 - `masters`: the master IP or `IP:SSH_PORT`;
-- `cloudDomain`: required by validation, but platform does not install a Cloud
-  ingress; the node IP or a `nip.io` domain is sufficient;
+- `cloudDomain`: optional for the platform distribution because it does not
+  install a Cloud ingress; required for `cloud`;
 - `user`, `sshKey`, `sshPort`: SSH access to the node;
 - `registryPassword`: the local registry password;
 - `distributionManifest.packageRepo`: keep the HTTPS URL for remote mode, or
